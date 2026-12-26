@@ -131,48 +131,55 @@ $("#authForm").addEventListener("submit", async (e) => {
 });
 
 /* ── кабинет ── */
+let cabinetVersion = 0;
+function resetCabinet() {
+  cabinetVersion++;
+  for (const id of ["cabEmail", "cabPlan", "wishBody", "alertList", "wishErr"]) $("#" + id).textContent = "";
+  $("#wishForm").reset();
+  $("#activatePro").hidden = true;
+}
 async function openCabinet() {
+  resetCabinet();
+  const version = cabinetVersion;
   cabinet.hidden = false;
   try {
     const me = await api("/api/me");
+    if (version !== cabinetVersion) return;
     $("#cabEmail").textContent = me.user.email;
     $("#cabPlan").textContent = me.user.pro
       ? `Pro до ${new Date(me.user.plan_until).toLocaleDateString("ru-RU")}`
-      : "Бесплатный тариф";
+      : me.user.plan_until ? "Пробный период завершён" : "Бесплатный тариф";
     $("#proBox").classList.toggle("active", me.user.pro);
-    $("#activatePro").hidden = me.user.pro;
+    $("#activatePro").hidden = me.user.pro || Boolean(me.user.plan_until);
     await Promise.all([loadWishlist(), loadAlerts()]);
   } catch (ex) {
+    if (version !== cabinetVersion) return;
     if (ex.status === 401) {
       token.clear();
       cabinet.hidden = true;
       openAuth("login");
-    }
+    } else { $("#wishErr").textContent = ex.message; }
   }
 }
 
 $("#logoutBtn").addEventListener("click", () => {
   token.clear();
+  resetCabinet();
   cabinet.hidden = true;
 });
 
 $("#activatePro").addEventListener("click", async () => {
   const btn = $("#activatePro");
   btn.disabled = true;
-  btn.textContent = "Готовим оплату…";
+  btn.textContent = "Активируем демо…";
   try {
-    const data = await api("/api/billing/pay", { method: "POST", data: { months: 1 } });
-    if (data.confirmation_url) {
-      // Боевой режим: уводим на страницу ЮKassa. Вернёмся на /?paid=1.
-      location.href = data.confirmation_url;
-      return;
-    }
+    await api("/api/billing/checkout", { method: "POST", data: {} });
     await openCabinet();                 // демо-режим: Pro уже включён
   } catch (ex) {
     alert(ex.message);
   } finally {
     btn.disabled = false;
-    btn.textContent = "Оплатить 299 ₽";
+    btn.textContent = "Попробовать Pro на 7 дней";
   }
 });
 
@@ -192,9 +199,10 @@ $("#wishForm").addEventListener("submit", async (e) => {
   }
 });
 
-async function loadWishlist() {
+async function loadWishlist(version = cabinetVersion) {
   const body = $("#wishBody");
   const data = await api("/api/wishlist");
+  if (version !== cabinetVersion) return;
   if (!data.items?.length) {
     body.innerHTML = '<tr><td colspan="5" class="muted">Пусто — добавьте скин и порог цены.</td></tr>';
     return;
@@ -214,10 +222,11 @@ async function loadWishlist() {
     }));
 }
 
-async function loadAlerts() {
+async function loadAlerts(version = cabinetVersion) {
   const list = $("#alertList");
   try {
     const data = await api("/api/alerts");
+    if (version !== cabinetVersion) return;
     if (!data.alerts?.length) {
       list.innerHTML = '<li class="muted">Пока пусто — сюда попадут срабатывания сканера.</li>';
       return;

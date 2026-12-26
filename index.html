@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SkinRadar — скины CS2 дешевле, чем на Steam</title>
-<meta name="description" content="Сравнивает цены CS2-скинов на Steam, Market.CSGO, Waxpeer, DMarket и CSFloat. Показывает реальную выгоду и присылает алерт в Telegram, когда цена падает ниже вашего порога.">
+<title>SkinRadar — цены CS2 на Market.CSGO и Waxpeer</title>
+<meta name="description" content="Цены CS2 на Market.CSGO и Waxpeer. Следите за ценой в вишлисте.">
 <link rel="stylesheet" href="styles.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%23ffb020'/%3E%3Ccircle cx='16' cy='16' r='5' fill='%230a0d12'/%3E%3C/svg%3E">
 </head>
@@ -26,12 +26,9 @@
 <main id="top">
 
   <section class="hero">
-    <p class="eyebrow">CS2 · 5 площадок · цены каждые 5 минут</p>
-    <h1>Один скин — пять цен.<br>Покупайте там, где дешевле.</h1>
-    <p class="lead">
-      SkinRadar сравнивает Steam, Market.CSGO, Waxpeer, DMarket и CSFloat.
-      Показывает выгоду, которую можно забрать, и молчит про «выгоду», которой не существует:
-      тролль-лоты за 43 млн ₽ и минимум Steam отсекаются.
+    <p class="eyebrow">CS2 · Market.CSGO и Waxpeer</p>
+    <h1>Скины CS2.<br>Где дешевле?</h1>
+    <p class="lead">Сравниваем цены двух площадок и показываем самое дешёвое найденное предложение для каждого предмета.
     </p>
     <div class="cta">
       <button class="primary big" id="heroSignup">Начать бесплатно</button>
@@ -57,18 +54,10 @@
   <section id="features" class="block">
     <h2>Что внутри</h2>
     <div class="grid">
-      <article><h3>Пять площадок в одной таблице</h3>
-        <p>Steam — эталон цены. Market.CSGO, Waxpeer, DMarket и CSFloat — где реально купить дешевле.
-        Одна строка на предмет, а не пять вкладок.</p></article>
-      <article><h3>Честная выгода</h3>
-        <p>Steam не принимает лоты дешевле $0,03. Если цена упёрлась в минимум, процент не считается —
-        иначе скин за 0,33 ₽ показывал бы «выгоду 87 %», которой нет.</p></article>
-      <article><h3>Тролль-лоты отсечены</h3>
-        <p>Лот дороже самого дешёвого по предмету в 10 раз помечается аномалией и не участвует
-        в расчёте лучшей цены, выгоды и разброса.</p></article>
-      <article><h3>Фильтры под задачу</h3>
-        <p>Оружие, износ, StatTrak, Souvenir, диапазон цен, минимальная выгода, площадка
-        и способ оплаты — с комиссией в итоговой сумме.</p></article>
+      <article><h3>Две площадки</h3><p>Сравниваем предложения Market.CSGO и Waxpeer.</p></article>
+      <article><h3>Цена и время проверки</h3><p>Перед покупкой уточните наличие и комиссии на площадке.</p></article>
+      <article><h3>Свой порог цены</h3><p>Добавьте предмет в вишлист и укажите бюджет.</p></article>
+      <article><h3>Лента уведомлений</h3><p>Проверяйте в кабинете, какие предложения подошли под ваши условия.</p></article>
     </div>
   </section>
 
@@ -79,25 +68,23 @@
         <h3>Free</h3>
         <p class="price">0 ₽</p>
         <ul>
-          <li>Поиск и фильтры по всем площадкам</li>
-          <li>Цены Steam без входа</li>
-          <li>Карточка предмета и история</li>
+          <li>Подборка дешёвых лотов</li>
+          <li>Ссылки на площадки</li>
           <li class="off">Вишлист и алерты</li>
         </ul>
         <button class="ghost wide" id="freeBtn">Создать аккаунт</button>
       </article>
       <article class="plan pro">
         <h3>Pro <span class="badge">главное</span></h3>
-        <p class="price">299 ₽<span class="per">/мес</span></p>
+        <p class="price">0 ₽ на 7 дней</p>
         <ul>
           <li>Всё из Free</li>
           <li><b>Вишлист до 50 предметов</b> со своим порогом цены</li>
           <li><b>Сканер каждые 5 минут</b> по всем площадкам</li>
-          <li><b>Алерт в Telegram</b>, когда цена упала ниже порога</li>
           <li>Лента срабатываний: что уже было дешевле</li>
         </ul>
         <button class="primary wide" id="proBtn">Попробовать Pro</button>
-        <p class="fine" id="proNote">Оплата через ЮKassa: карта, СБП, кошелёк. Отмена в любой момент.</p>
+        <p class="fine" id="proNote">Пробный период без карты и списаний.</p>
       </article>
     </div>
   </section>
@@ -107,12 +94,7 @@
     <details><summary>Это безопасно? Пароль Steam нужен?</summary>
       <p>Нет. Steam-цены публичны, вход не требуется. Мы не просим и не храним пароль Steam,
       не просим API-ключи площадок и не совершаем покупок за вас.</p></details>
-    <details><summary>Почему у некоторых позиций нет процента выгоды?</summary>
-      <p>Цена Steam упёрлась в минимум площадки (~2,46 ₽). Сравнение с таким «полом» даёт
-      красивую, но фиктивную цифру, поэтому мы её не показываем.</p></details>
-    <details><summary>Когда появятся реальные платежи?</summary>
-      <p>Когда будет ИП или самозанятость и договор с ЮKassa. Сейчас Pro включается в демо-режиме:
-      всё работает, деньги не списываются, это написано на кнопке.</p></details>
+    <details><summary>Нужна ли карта?</summary><p>Нет, демо Pro действует 7 дней без списаний.</p></details>
   </section>
 </main>
 
@@ -154,9 +136,9 @@
     <div class="pro-box" id="proBox">
       <div>
         <h3>Pro: вишлист и алерты</h3>
-        <p class="muted">Сканер проверяет цены каждые 5 минут и пишет в Telegram, когда дешевле порога.</p>
+        <p class="muted">Сканер проверяет цены каждые 5 минут и добавляет уведомление в кабинет, когда дешевле порога.</p>
       </div>
-      <button class="primary" id="activatePro">Оплатить 299 ₽</button>
+      <button class="primary" id="activatePro">Попробовать Pro на 7 дней</button>
     </div>
 
     <h3>Вишлист</h3>
@@ -178,6 +160,6 @@
   </div>
 </div>
 
-<script src="app.js"></script>
+<script src="app.js?v=worker-demo-2"></script>
 </body>
 </html>
