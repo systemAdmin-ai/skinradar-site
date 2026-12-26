@@ -28,9 +28,10 @@ async function api(path, { method = "GET", data, auth = true } = {}) {
       method, headers, body: data ? JSON.stringify(data) : undefined,
       signal: AbortSignal.timeout(12000),
     });
-  } catch {
-    // Домен API может быть недоступен из сети пользователя (блокировки, VPN, файрвол).
-    const err = new Error("сервис недоступен из вашей сети — включите VPN или попробуйте позже");
+  } catch (cause) {
+    const err = new Error(cause.name === "TimeoutError"
+      ? "Сервис не ответил за 12 секунд. Попробуйте ещё раз."
+      : "Не удалось связаться с сервисом. Попробуйте позже.", { cause });
     err.offline = true;
     throw err;
   }
@@ -64,7 +65,7 @@ async function loadDeals() {
     $("#dealsAt").textContent = data.updated_at ? `обновлено ${data.updated_at} UTC` : "обновляется сканером";
   } catch (ex) {
     body.innerHTML = `<tr><td colspan="4" class="muted">${
-      ex.offline ? "API недоступен из вашей сети — включите VPN и обновите страницу."
+      ex.offline ? "Не удалось загрузить цены. Обновите страницу или попробуйте позже."
                  : "Сервис цен временно недоступен."}</td></tr>`;
   }
 }
