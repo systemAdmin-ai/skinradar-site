@@ -65,6 +65,6 @@
     }
   });
 
-  $("#submitBtn").disabled = false;
+  $$("#modeTabs button, #submitBtn").forEach(button => button.disabled = false);
   addEventListener("pagehide", () => { form.password.value = ""; });
 })();
