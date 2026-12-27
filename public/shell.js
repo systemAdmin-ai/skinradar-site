@@ -269,7 +269,11 @@ function renderTop(active = "", me = null) {
   host.innerHTML = `
     <a class="skip-link" href="#${main?.id || "top"}">Перейти к содержимому</a>
     <div class="top-inner">
-      <a class="logo" href="/skinradar-site/" translate="no"><img src="/skinradar-site/mark.svg?v=57" alt="" width="37" height="37"><span>Skin<b>Radar</b></span></a>
+      <a class="logo" href="/skinradar-site/" translate="no"><svg width="37" height="37" aria-hidden="true" viewBox="0 0 42 42" fill="none">
+ <path d="M37.6 15a17.6 17.6 0 1 1-10-10.4M30.6 20a9.7 9.7 0 1 1-9-8.7" stroke="currentColor" stroke-width="3.5"/>
+ <path d="m21 21 15-15" stroke="var(--accent)" stroke-width="3.5"/>
+ <circle cx="21" cy="21" r="3.8" fill="var(--accent)"/><circle cx="35" cy="7" r="3.4" fill="var(--accent)"/>
+</svg><span>Skin<b>Radar</b></span></a>
       <button type="button" class="ghost menu-toggle" aria-label="Меню" aria-controls="primaryNav" aria-expanded="false">
         ${uiGlyph("M3 6h18M3 12h18M3 18h18")}
       </button>
@@ -278,12 +282,19 @@ function renderTop(active = "", me = null) {
         ${authed ? "" : '<a class="mobile-signup" href="/skinradar-site/login.html?mode=signup">Создать аккаунт</a>'}
       </nav>
       <div class="top-actions">
+        <button id="themeToggle" class="ghost theme-toggle" type="button" aria-label="Тёмная тема" aria-pressed="false" hidden>
+          <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path class="moon" d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/>
+            <g class="sun"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></g>
+          </svg>
+        </button>
         ${authed
           ? `<a href="/skinradar-site/profile.html" class="user-link"><span class="visually-hidden">Мой профиль</span><span class="avatar" aria-hidden="true">${esc(me.user.email?.charAt(0).toUpperCase())}</span><span class="who" id="whoami"></span></a><button type="button" class="ghost" id="logout" aria-label="Выйти" title="Выйти">${uiGlyph("M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5",18)}<span>Выйти</span></button>`
           : `<a class="ghost btn-like" href="/skinradar-site/login.html">Войти</a>
              <a class="primary btn-like" href="/skinradar-site/login.html?mode=signup">Создать аккаунт</a>`}
       </div>
     </div>`;
+  if (typeof bindThemeToggle === "function") bindThemeToggle($("#themeToggle", host));
   const toggle = $(".menu-toggle", host);
   function showNav(open) {
     toggle.setAttribute("aria-expanded", String(open));

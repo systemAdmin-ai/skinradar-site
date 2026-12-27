@@ -235,3 +235,12 @@ body[data-page="/skinradar-site/"] { isolation:isolate; background:var(--bg) }
  #dealsTable td:nth-child(5) { line-height:1.4 }
  #dealsTable td:nth-child(5) small { display:inline; margin-left:6px }
 }
+
+html[data-theme="dark"] .paper::before { background:#19221f }
+html[data-theme="dark"] .paper::after { background:#241e1b }
+html[data-theme="dark"] .contours { opacity:.23 }
+html[data-theme="dark"] .coordinates { color:#b3baba73 }
+html[data-theme="dark"] .coordinates path[stroke] { stroke:var(--accent) }
+html[data-theme="dark"] .contact { background:radial-gradient(ellipse closest-side,#0009,transparent) }
+html[data-theme="dark"] .finder:focus-within { box-shadow:0 0 0 3px #f6957024 }
+html[data-theme="dark"] .market-mark { filter:brightness(2.4) saturate(.48) }

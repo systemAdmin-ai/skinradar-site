@@ -310,10 +310,15 @@
   margin: auto;
 }
 #removeWish::backdrop { background: rgba(32,35,33,.36); }
+html[data-theme="dark"] #removeWish::backdrop { background: rgb(0 0 0 / 60%); }
 #removeName { margin: 14px 0 22px; color: var(--muted); font-size: 14px; }
 #removeWish > div { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
 #confirmRemove { background: var(--bad); color: var(--accent-ink); }
 #confirmRemove:hover { background: #842123; }
+html[data-theme="dark"] #confirmRemove:hover {
+  background: var(--bad);
+  background: color-mix(in srgb, var(--bad) 82%, white);
+}
 
 @media (max-width: 840px) {
   .member-grid { grid-template-columns: minmax(0,1fr); }

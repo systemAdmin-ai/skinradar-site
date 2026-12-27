@@ -184,6 +184,22 @@ body:has(#offer[open]) { overflow:hidden }
 #threshold,#saveWish { min-height:42px }
 #trackNote { margin:8px 0 0 }
 
+html[data-theme="dark"] #fquality .chip.active {
+  color:var(--accent); background:var(--accent-soft); border-color:var(--accent-line);
+}
+/* Светлее панели, чтобы тёмные детали оружия оставались различимыми. */
+html[data-theme="dark"] #radarBody .item-link>:is(.skin-photo,.skin-icon),
+html[data-theme="dark"] #offerArt {
+  background-color:color-mix(in srgb,var(--raised) 76%,var(--text-2));
+  --grid-line:color-mix(in srgb,var(--text) 6%,transparent);
+}
+html[data-theme="dark"] #offerArt::before,
+html[data-theme="dark"] #offerArt::after { border-color:color-mix(in srgb,var(--text-2) 45%,transparent) }
+html[data-theme="dark"] #offer { box-shadow:0 18px 60px rgb(0 0 0 / 44%) }
+html[data-theme="dark"] #offer::backdrop { background:rgb(5 7 6 / 64%) }
+html[data-theme="dark"] .chart-line .cursor { stroke:var(--muted) }
+html[data-theme="dark"] .chart-line .marker { stroke:var(--bg) }
+
 @media (max-width:1180px) {
   #radarBody .steam-link { display:block; width:fit-content; margin-left:auto }
   #radarTable col:nth-child(5) { width:134px }
