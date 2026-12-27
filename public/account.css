@@ -104,7 +104,9 @@ html[data-theme="dark"] .auth-art {
 .auth-art > svg { display: block; width: 92%; max-width: 458px; height: auto; }
 .auth-scan { color: var(--accent); stroke: currentColor; transform: rotate(32deg); }
 .auth-check { stroke: var(--accent); }
-.auth-key { display: none; }
+.auth-key, .auth-envelope { display: none; }
+.auth-panel:has(#emailPrompt:not([hidden])) .auth-envelope { display: block; }
+.auth-panel:has(#emailPrompt:not([hidden])) .auth-check { display: none; }
 .auth-panel:has(:is(#challengeForm,#recovery):not([hidden])) .auth-key { display: block; }
 .auth-panel:has(:is(#challengeForm,#recovery):not([hidden])) .auth-check { display: none; }
 .auth-content { min-width: 0; align-self: center; padding: clamp(32px, 4vw, 56px); }
@@ -166,6 +168,18 @@ html[data-theme="dark"] .auth-art {
 .auth-content #forgotPassword { color: var(--accent); }
 .auth-content #forgotPassword:hover { text-decoration: underline; text-underline-offset: 3px; }
 #recovery #resendResetCode:disabled { opacity: 1; color: var(--muted); background: transparent; }
+
+#emailPrompt .prompt-address {
+  margin: 0 0 20px;
+  overflow-wrap: anywhere;
+  font-size: 16px;
+  font-weight: 580;
+}
+#emailPrompt #deliveryHint:empty { display: none; }
+#emailPrompt #emailForm { margin: 18px 0 0; }
+#emailPrompt :is(#sendEmailCode,#haveEmailCode) { margin-top: 10px; }
+#emailPrompt #sendEmailCode.ghost:disabled { opacity: 1; background: transparent; color: var(--muted); }
+#emailPrompt #emailNote:not(:empty) { margin-bottom: 6px; }
 
 /* Общая секция защиты. Панель с кодами получает всю ширину колонки. */
 .account-grid, .account-column {
@@ -302,10 +316,10 @@ html[data-theme="dark"] .auth-art {
   .auth-modes::before { transition: transform 330ms var(--form-curve); }
   .auth-scan { animation: auth-lock 1.35s cubic-bezier(.36,.14,.21,1) both; }
   .auth-check { stroke-dasharray: 1; animation: auth-draw 550ms 480ms var(--form-curve) both; }
-  .auth-key { animation: account-open 270ms var(--form-curve); }
+  .auth-key, .auth-envelope { animation: account-open 270ms var(--form-curve); }
   .auth-shield { animation: auth-align 1100ms var(--form-curve) both; }
   .auth-entry svg { transition: color 140ms ease; }
-  #challengeForm, #recovery form, .security-form, .mfa-grid, #recoveryPanel, #curField {
+  #challengeForm, #recovery form, #emailPrompt, #emailForm, .security-form, .mfa-grid, #recoveryPanel, #curField {
     animation: account-open 280ms var(--form-curve);
   }
   :is(.auth-wrap, .account-page) .note:not(:empty) { animation: account-open 180ms var(--form-curve); }

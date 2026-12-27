@@ -22,18 +22,11 @@ function authenticatorPng(uri, secret) {
 
 function setupSecurity(user) {
   const post = (path, data = {}) => api("/api/" + path, { method: "POST", data });
-  const emailButton = $("#sendEmailCode");
-  const emailForm = $("#emailForm");
-  const emailCode = $("#emailCode");
   const secretForm = $("#mfaPasswordForm");
   const setupForm = $("#mfaCodeForm");
   const qr = $("#mfaQr");
   const qrHint = $("#qrHint").textContent;
   const hasNext = new URLSearchParams(location.search).has("next");
-  let resendTimer;
-  let sending = false;
-  let verifying = false;
-
   function message(el, text, cls = "") {
     el.textContent = text;
     el.className = "note " + cls;
@@ -51,89 +44,24 @@ function setupSecurity(user) {
     $("#skipEmail").hidden = !hasNext;
     $("#skipEmail").href = accountDestination();
     const canSend = user.email_delivery === "gmail";
-    emailButton.hidden = $("#haveEmailCode").hidden = !canSend;
+    $("#sendEmailCode").hidden = $("#haveEmailCode").hidden = !canSend;
     $("#emailHint").textContent = canSend
-      ? "Подтвердите адрес, чтобы подключить Pro или настроить двухфакторный вход."
+      ? "Подтверждённая почта нужна для восстановления пароля, настройки двухфакторного входа и подключения Pro."
       : "Отправка писем временно недоступна. Попробуйте подтвердить адрес позже.";
   }
 
-  function openEmailForm() {
-    $("#haveEmailCode").hidden = true;
-    emailForm.hidden = false;
-    emailCode.focus();
-  }
-
-  function countdown() {
-    const until = Date.now() + 60000;
-    const update = () => {
-      const seconds = Math.ceil((until - Date.now()) / 1000);
-      emailButton.textContent = seconds > 0 ? "Отправить повторно · " + seconds + " с" : "Отправить повторно";
-      if (seconds <= 0) {
-        clearInterval(resendTimer);
-        resendTimer = null;
-        emailButton.disabled = verifying;
+  if (!user.email_verified) {
+    setupEmailVerification({
+      onExpired: redirectLogin,
+      onVerified(verified) {
+        Object.assign(user, verified);
+        if (hasNext) return location.replace(accountDestination());
+        displayEmail();
+        displayMfa();
+        $("#emailStatus").focus({preventScroll: true});
       }
-    };
-    resendTimer = setInterval(update, 1000);
-    update();
+    });
   }
-
-  $("#haveEmailCode").onclick = openEmailForm;
-  emailButton.onclick = async () => {
-    if (sending || verifying || resendTimer) return;
-    sending = emailButton.disabled = $("#haveEmailCode").disabled = $("#verifyEmail").disabled = true;
-    message($("#emailNote"), "Отправляем письмо…");
-    try {
-      await post("email/send");
-      message($("#emailNote"), "");
-      $("#deliveryHint").textContent = "Письмо отправлено. Если его нет во входящих, проверьте папку «Спам».";
-      emailForm.reset();
-      emailCode.removeAttribute("aria-invalid");
-      openEmailForm();
-      emailButton.className = "ghost";
-      countdown();
-    } catch (ex) {
-      if (ex.status === 401) return redirectLogin();
-      message($("#emailNote"), ex.message, "err");
-      emailButton.disabled = false;
-    } finally {
-      sending = $("#haveEmailCode").disabled = $("#verifyEmail").disabled = false;
-    }
-  };
-  emailForm.onsubmit = async e => {
-    e.preventDefault();
-    if (sending || verifying) return;
-    const code = emailCode.value.replace(/\s/g, "");
-    if (!/^\d{8}$/.test(code)) {
-      message($("#emailNote"), "Введите 8 цифр.", "err");
-      emailCode.setAttribute("aria-invalid", "true");
-      emailCode.focus();
-      return;
-    }
-    verifying = emailButton.disabled = $("#verifyEmail").disabled = true;
-    try {
-      const result = await post("email/verify", {code});
-      Object.assign(user, result.user);
-      clearInterval(resendTimer);
-      if (hasNext) return location.replace(accountDestination());
-      displayEmail();
-      displayMfa();
-      message($("#emailNote"), "Почта подтверждена.", "ok");
-      $("#emailStatus").focus({preventScroll: true});
-    } catch (ex) {
-      if (ex.status === 401) return redirectLogin();
-      message($("#emailNote"), ex.message, "err");
-      emailCode.focus();
-    } finally {
-      emailForm.reset();
-      verifying = $("#verifyEmail").disabled = false;
-      emailButton.disabled = Boolean(resendTimer);
-    }
-  };
-  emailCode.addEventListener("input", () => {
-    emailCode.removeAttribute("aria-invalid");
-    if ($("#emailNote").classList.contains("err")) message($("#emailNote"), "");
-  });
 
   function clearSecrets() {
     secretForm.reset();
@@ -229,11 +157,7 @@ function setupSecurity(user) {
     $("#mfaSection").scrollIntoView({block:"start"});
   });
 
-  addEventListener("pagehide", () => {
-    clearInterval(resendTimer);
-    clearSecrets();
-    emailForm.reset();
-  });
+  addEventListener("pagehide", clearSecrets);
   displayEmail();
   displayMfa();
 }

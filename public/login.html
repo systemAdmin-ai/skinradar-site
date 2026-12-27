@@ -14,7 +14,7 @@
 <script src="theme.js?v=83"></script>
 <link rel="stylesheet" href="styles.css?v=83">
 <link rel="stylesheet" href="ui.css?v=81">
-<link rel="stylesheet" href="account.css?v=86">
+<link rel="stylesheet" href="account.css?v=87">
 <link rel="icon" href="/skinradar-site/mark.svg?v=81">
 </head>
 <body data-page="/skinradar-site/login.html">
@@ -73,6 +73,10 @@
             <circle r="64" stroke-width="1"/>
           </g>
           <path class="auth-check" pathLength="1" d="M-35-2L-10 23L37-24" stroke-width="12"/>
+          <g class="auth-envelope" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round">
+            <rect x="-34" y="-24" width="68" height="48" rx="6"/>
+            <path d="M-31-20-4 1Q0 4 4 1L31-20M-31 20-12-2M31 20 12-2"/>
+          </g>
           <path class="auth-key" fill="currentColor" stroke="none" d="M-8 1a20 20 0 1 1 16 0l5 32h-26Z"/>
         </g>
       </svg>
@@ -82,7 +86,7 @@
         <button class="tab active" data-mode="login" type="button" aria-pressed="true" disabled>Вход</button>
         <button class="tab" data-mode="signup" type="button" aria-pressed="false" disabled>Регистрация</button>
       </div>
-      <h1 id="authTitle">Вход в SkinRadar</h1>
+      <h1 id="authTitle" tabindex="-1">Вход в SkinRadar</h1>
       <p id="loginIntro">Используйте почту и пароль от SkinRadar. Пароль Steam не нужен.</p>
       <p class="note" id="note" role="status" aria-atomic="true"></p>
       <form id="loginForm" method="post" novalidate>
@@ -110,6 +114,21 @@
         <button class="ghost wide" type="button" id="useBackup">Ввести резервный код</button>
         <button class="text-btn" type="button" id="backToLogin">Назад к паролю</button>
       </form>
+      <section id="emailPrompt" aria-labelledby="authTitle" hidden>
+        <p id="kvEmail" class="prompt-address" dir="auto"></p>
+        <p id="deliveryHint" class="fine" role="status"></p>
+        <form id="emailForm" method="post" hidden>
+          <label class="field"><span>8 цифр из письма</span>
+            <input id="emailCode" class="otp" type="text" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" aria-describedby="emailNote codeLifetime" placeholder="00000000" required>
+          </label>
+          <p class="fine" id="codeLifetime">Код действует 10 минут. После подтверждения потребуется заново войти на других устройствах.</p>
+          <button type="submit" class="primary wide" id="verifyEmail">Подтвердить почту</button>
+        </form>
+        <p class="note" role="status" id="emailNote" aria-atomic="true"></p>
+        <button type="button" class="primary wide" id="sendEmailCode">Отправить код</button>
+        <button type="button" class="ghost wide" id="haveEmailCode">У меня есть код</button>
+        <button type="button" class="text-btn" id="skipEmail">Подтвердить позже</button>
+      </section>
       <section id="recovery" aria-labelledby="authTitle" hidden>
         <form id="forgotForm" method="post" novalidate hidden>
           <label class="field"><span>Почта для входа</span>
@@ -152,6 +171,7 @@
 </footer>
 
 <script src="shell.js?v=86"></script>
-<script src="login.js?v=86"></script>
+<script src="email-verification.js?v=87"></script>
+<script src="login.js?v=87"></script>
 </body>
 </html>

@@ -72,6 +72,24 @@
     return code;
   }
 
+  function finishLogin({user}) {
+    if (user?.email_verified !== false || user.email_delivery === "disabled") {
+      return location.replace(next);
+    }
+    form.reset();
+    form.hidden = second.hidden = $("#modeTabs").hidden = true;
+    clearFeedback();
+    $("#authTitle").textContent = "Подтвердите почту";
+    $("#loginIntro").textContent = "Вы вошли в SkinRadar. Подтверждённая почта нужна для восстановления пароля и настройки двухфакторного входа.";
+    $("#kvEmail").textContent = user.email;
+    $("#emailPrompt").hidden = false;
+    renderTop(document.body.dataset.page, {user});
+    const proceed = () => location.replace(next);
+    $("#skipEmail").onclick = proceed;
+    setupEmailVerification({onVerified: proceed, onExpired: () => location.reload()});
+    $("#authTitle").focus();
+  }
+
   function showChallenge(useBackup) {
     backup = useBackup;
     form.hidden = $("#modeTabs").hidden = true;
@@ -115,7 +133,7 @@
         const back = params.has("next") ? "?next=" + encodeURIComponent(next) : "";
         return location.replace("/skinradar-site/profile.html" + back + "#security");
       }
-      location.replace(next);
+      finishLogin(result);
     } catch (ex) {
       note(ex.message);
     } finally {
@@ -132,9 +150,9 @@
     const buttons = $$("button", second);
     buttons.forEach(b => b.disabled = true);
     try {
-      await api("/api/mfa/login", {method:"POST", data:{challenge, code}, auth:false});
+      const result = await api("/api/mfa/login", {method:"POST", data:{challenge, code}, auth:false});
       challenge = null;
-      location.replace(next);
+      finishLogin(result);
     } catch (ex) {
       invalid(input, ex.message);
     } finally {
@@ -301,6 +319,7 @@
   loginButtons.forEach(button => button.disabled = false);
   addEventListener("pagehide", () => {
     eraseRecovery();
+    $("#kvEmail").textContent = "";
     challenge = null;
     form.email.value = form.password.value = input.value = "";
   });
