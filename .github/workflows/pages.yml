@@ -1,0 +1,67 @@
+name: SkinRadar Pages
+on:
+  push:
+    branches: [main, release/pages]
+  workflow_dispatch:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: skinradar-pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test prices and ranking
+        run: |
+          python3 -B -m unittest discover -s tools
+          node --test tools/*.test.mjs
+      - uses: actions/cache/restore@v4
+        with:
+          path: state
+          key: prices-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            prices-v1-
+      - name: Read public offers
+        run: |
+          if [ -d state ]; then mv state previous; fi
+          flags=()
+          if [ "$GITHUB_REF" != refs/heads/main ]; then flags+=(--skip-lis); fi
+          python3 -B tools/feeds.py --output state --catalog catalog --previous previous "${flags[@]}"
+          python3 -B tools/history.py --output state --previous previous
+          mkdir -p public/data
+          cp -R state/{deals.json,market.json,history} public/data/
+      - uses: actions/cache/save@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: state
+          key: prices-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Check deployed paths and actual results
+        run: node tools/validate.mjs
+      - uses: actions/upload-pages-artifact@v4
+        if: github.ref == 'refs/heads/main'
+        with:
+          path: public
+  deploy:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

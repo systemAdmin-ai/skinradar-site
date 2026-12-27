@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; form-action 'self'; connect-src 'self' https://skinradar-api.notchdeck.workers.dev; img-src 'self' data: https://community.akamai.steamstatic.com/economy/image/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Кабинет — SkinRadar</title>
+<meta name="description" content="Личный кабинет SkinRadar. Следите за ценами на скины CS2, проверяйте тариф и уведомления.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#f4f2eb">
+<link rel="preload" href="fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/oswald-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=81">
+<link rel="stylesheet" href="ui.css?v=81">
+<link rel="stylesheet" href="membership.css?v=81">
+<link rel="icon" href="/skinradar-site/mark.svg?v=81">
+</head>
+<body data-page="/skinradar-site/cabinet.html">
+<header id="topbar"></header>
+<div class="shell">
+  <nav id="sidenav" aria-label="Личный раздел и помощь"></nav>
+  <main class="page member">
+    <div class="page-head">
+      <h1>Личный кабинет</h1>
+      <a class="ghost btn-like" href="/skinradar-site/profile.html">
+        <svg class="member-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>
+        Мой профиль
+      </a>
+    </div>
+
+    <div class="member-grid" id="accountSummary" aria-busy="true">
+      <section class="member-panel quota-panel" aria-labelledby="trackingTitle">
+        <div class="quota-meter">
+          <svg viewBox="0 0 140 140" aria-hidden="true">
+            <circle class="meter-division" cx="70" cy="70" r="64" pathLength="200" stroke-dasharray="0.85 19.15"/>
+            <circle class="meter-notch" cx="70" cy="70" r="64" pathLength="200" stroke-dasharray="0.65 3.35"/>
+            <circle cx="70" cy="70" r="55"/>
+            <circle id="quotaRing" cx="70" cy="70" r="55" pathLength="50" stroke-dasharray="50" stroke-dashoffset="50"/>
+          </svg>
+          <div><b id="statWish">—</b><span>из 50</span></div>
+        </div>
+        <div>
+          <h2 id="trackingTitle">Вишлист</h2>
+          <p id="trackingHint">Проверяем список…</p>
+          <a class="primary btn-like" href="/skinradar-site/wishlist.html">Открыть вишлист</a>
+        </div>
+      </section>
+
+      <section class="member-panel identity-panel" aria-labelledby="accountTitle">
+        <h2 id="accountTitle">Аккаунт</h2>
+        <dl class="member-details">
+          <div><dt>Почта</dt><dd id="kvEmail">—</dd></div>
+          <div><dt>ID аккаунта</dt><dd id="kvId">—</dd></div>
+          <div><dt>Тариф</dt><dd><a id="kvPlan" href="/skinradar-site/pricing.html"><span id="statPlan">—</span></a></dd></div>
+          <div><dt>Срок</dt><dd id="kvUntil">—</dd></div>
+        </dl>
+        <a class="member-link" href="/skinradar-site/pricing.html">Сравнить тарифы
+          <svg class="member-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+        </a>
+      </section>
+
+      <section class="member-panel telegram-panel" aria-labelledby="alertsTitle">
+        <div class="member-line">
+          <h2 id="alertsTitle">
+            <svg class="member-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 17h16l-2-3V9a6 6 0 0 0-12 0v5l-2 3Zm6 3a3 3 0 0 0 4 0M12 2v1"/></svg>
+            Уведомления о цене
+          </h2>
+          <a class="member-link" href="/skinradar-site/wishlist.html#alertsTitle">Вся лента</a>
+        </div>
+        <p id="lastAlert" role="status">Проверяем уведомления…</p>
+        <p class="note" id="note" role="status"></p>
+      </section>
+    </div>
+
+    <div class="member-links">
+      <a href="/skinradar-site/radar.html" class="member-link">
+        <svg class="member-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+        Найти скин
+      </a>
+      <a class="member-link" href="/skinradar-site/#deals">Посмотреть цены на площадках</a>
+    </div>
+  </main>
+</div>
+<footer class="foot">
+  <span>SkinRadar · Поиск скинов CS2</span>
+  <a href="/skinradar-site/providers.html">Источники цен</a>
+</footer>
+<script src="shell.js?v=81"></script>
+<script src="cabinet.js?v=81"></script>
+</body>
+</html>

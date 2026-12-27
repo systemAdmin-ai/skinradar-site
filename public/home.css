@@ -1,0 +1,237 @@
+/* Слои бумажной карты остаются вне потока и не перехватывают прокрутку. */
+body[data-page="/skinradar-site/"] { isolation:isolate; background:var(--bg) }
+.paper { position:fixed; z-index:-1; inset:0; pointer-events:none; overflow:hidden; background:var(--bg) }
+.paper::before,.paper::after { content:""; position:absolute; inset:0 }
+.paper::before { background:#e9eee6; opacity:var(--cool,0) }
+.paper::after { background:#f4eadf; opacity:var(--warm,0) }
+.contours { position:absolute; z-index:1; top:-230px; bottom:-150px; left:31%; width:max(90vw,1020px); background:url(./scene/terrain.svg?v=42) center / 100% auto no-repeat; opacity:.42; mask-image:linear-gradient(to right,transparent,#000 38%) }
+#top { isolation:isolate; padding-bottom:40px }
+#topbar::before { content:""; position:absolute; bottom:-1px; left:0; width:100%; height:2px; background:var(--accent); transform-origin:left; transform:scaleX(var(--read,0)) }
+.hero { display:grid; grid-template-columns:48% 52%; align-items:center; min-height:clamp(520px,46vw,633px) }
+.hero-copy { padding:55px 0; z-index:2; min-width:0 }
+.pulse-line { display:inline-flex; align-items:center; gap:10px; font:500 12px/24px var(--mono); letter-spacing:.03em; text-transform:uppercase; color:var(--muted) }
+.pulse-line i { width:20px; height:12px; background:repeating-linear-gradient(110deg,currentColor 0 3px,transparent 3px 6px) }
+.pulse-line.live i { color:var(--accent) }
+.pulse-line:hover { color:var(--accent) }
+#headline { margin:15px 0 23px -3px; font-size:min(6.7vw,91px); line-height:1.04; letter-spacing:-.033em; font-weight:580; text-wrap:nowrap }
+#headline em { color:var(--accent); font-style:normal }
+.lead { font-size:clamp(16px,1.29vw,18px); font-weight:430; line-height:1.53; letter-spacing:-.016em; color:var(--muted); max-width:455px; margin:0 }
+.finder { margin-top:30px; background:var(--panel); border:1px solid var(--line-strong); display:flex; align-items:center; padding:6px 6px 6px 18px; gap:12px; max-width:532px; border-radius:9px; transition:box-shadow 210ms var(--curve),border-color var(--ease); box-shadow:0 3px 4px #46342508 }
+.finder:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px #b43e2314 }
+.finder>svg { flex:none; color:var(--muted) }
+.finder input { margin:0; background:transparent; min-width:0; flex:1; color:var(--text); font-size:16px; letter-spacing:-.02em; padding:0; border:0; outline:none; box-shadow:none; appearance:none }
+.finder input::placeholder { opacity:1; color:var(--faint) }
+.finder .primary { height:47px; padding-inline:23px; border-radius:6px; font-size:15px; gap:11px }
+.finder button svg { transition:transform 260ms var(--curve) }
+.finder button:hover svg { transform:translateX(3px) }
+.shortcuts { max-width:530px; margin-top:13px; display:flex; align-items:center; gap:clamp(12px,2.1vw,30px) }
+.shortcuts a { display:inline-flex; align-items:center; gap:7px; min-height:39px; font-size:13px; color:var(--text-2); font-weight:570; white-space:nowrap }
+.shortcuts .skin-icon { width:43px; height:32px; padding:0; color:inherit; transition:transform .35s var(--curve) }
+.shortcuts a:hover,.shortcuts a:focus-visible { color:var(--accent) }
+.shortcuts a:hover .skin-icon,.item-pick:hover .skin-icon { transform:translateY(-2px) rotate(-5deg) }
+.item-pick .skin-icon { transition:transform .35s var(--curve) }
+.scope { position:relative; aspect-ratio:1.18; width:100%; user-select:none }
+.product,.coordinates,.product img,.product canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+.coordinates { display:grid; place-items:center; color:#62634e85 }
+.coordinates svg { width:100%; height:auto; overflow:visible }
+.contact { position:absolute; inset:67% 12% 3% 12%; background:radial-gradient(ellipse closest-side,#35230d48,transparent); transform:rotate(11deg) }
+.product img { object-fit:contain }
+.product canvas,.scope.ready .product img { visibility:hidden }
+.scope.ready canvas { visibility:visible }
+@keyframes scan { to { transform:rotate(360deg) } }
+@keyframes rise { from { opacity:0; transform:translateY(12px) } }
+@media(prefers-reduced-motion:no-preference) {
+ .hero-copy > * { animation:rise .67s var(--curve) backwards }
+ .hero-copy .lead { animation-delay:.08s }
+ .finder { animation-delay:.14s }
+ .shortcuts { animation-delay:.19s }
+ .block.entered,.steps li.entered,#pricing.entered { animation:rise .66s var(--curve) backwards }
+ .steps li:nth-child(2) { animation-delay:.08s }
+ .steps li:nth-child(3) { animation-delay:.16s }
+}
+@media(max-width:1099px){
+ .hero { min-height:480px; grid-template-columns:50% 50% }
+ .shortcuts { gap:16px }
+ .shortcuts .skin-icon { width:36px }
+ .shortcuts a { gap:5px }
+}
+@media(max-width:930px){
+ .hero-copy { padding:41px 0 }
+ .hero { min-height:435px }
+ .shortcuts { justify-content:space-between; gap:0 }
+ .shortcuts a { font-size:12px; gap:3px }
+ .shortcuts .skin-icon { width:31px }
+}
+@media(max-width:760px){
+ .hero { grid-template-columns:1fr; gap:0; max-width:510px; margin:auto }
+ .hero-copy { padding:30px 0 0 }
+ .pulse-line { font-size:11px }
+ #headline { font-size:min(13.45vw,73px); margin:10px 0 16px -1px }
+ .contours { width:840px; height:1020px; top:10%; left:-14%; opacity:.31; mask-image:linear-gradient(transparent 8%,#000 46%,transparent 90%) }
+ .scope { width:min(94%,390px); justify-self:center; margin:6px 0 18px }
+ .shortcuts { margin-top:10px }
+ .shortcuts .skin-icon { width:clamp(31px,9vw,45px); height:27px }
+ .shortcuts a { flex-direction:column; gap:1px; justify-content:center; min-width:55px; min-height:48px }
+}
+@media(prefers-reduced-motion:reduce) {
+ .shortcuts a:hover .skin-icon,.item-pick:hover .skin-icon { transform:none }
+}
+
+.partners,#partners,.partner-summary,#partners a,.item-pick,.item-market,.market-mark,.deal-actions { display:flex; align-items:center }
+.partners { border-block:1px solid var(--line); gap:clamp(25px,6.8vw,95px); min-height:87px }
+#partners { flex:1; justify-content:space-between; gap:24px; padding-right:4% }
+.partner-summary { color:var(--muted); gap:8px; font-size:14px; white-space:nowrap; font-weight:540 }
+#partners a { gap:11px; color:var(--text-2); font-size:clamp(15px,1.35vw,19px); letter-spacing:-.035em; font-weight:700; line-height:1.2; min-height:40px }
+#partners a:hover,.partner-summary:hover,.after-table a { color:var(--accent) }
+#partners a.inactive { color:var(--faint); filter:grayscale(1) }
+.market-mark { width:34px; height:34px; justify-content:center; border-radius:4px; background:transparent }
+.market-mark svg { stroke-width:2.6 }
+.block { padding-block:54px }
+.block-head,.after-table,#pricing { display:flex; align-items:center; justify-content:space-between; gap:12px }
+.block h2,#pricing h2 { font-size:clamp(25px,2.4vw,36px); font-family:var(--display); text-transform:uppercase; font-weight:550; letter-spacing:-.015em; margin:0 }
+.block-head { margin-bottom:22px }
+#dealsAt,.after-table { margin:7px 0 0; font-size:13px; color:var(--muted) }
+.deal-actions { gap:9px }
+.deal-actions a span { font-size:19px; margin-bottom:2px }
+#refreshPrices { width:42px; padding:0 }
+#refreshPrices[aria-busy] svg { animation:scan .8s linear infinite }
+#dealsTable { min-width:0 }
+#dealsTable :is(th,td) { padding:14px clamp(8px,1.3vw,20px) }
+#dealsTable th { font-size:13px; background:var(--surface) }
+#dealsTable td:first-child { width:32%; overflow-wrap:anywhere }
+#dealsTable .mini { font-size:13px; height:36px; padding:0 12px; border-radius:6px }
+#dealsTable small { display:block; color:var(--muted); font-size:12px; font-weight:420; margin-top:2px }
+.item-pick { gap:14px; font-weight:580; letter-spacing:-.015em; line-height:1.5 }
+.item-market { gap:8px; font-size:13px; color:var(--text-2); white-space:nowrap }
+.item-market .market-mark { width:25px; height:25px; border-radius:7px }
+.item-market svg { width:17px }
+.best b { display:block; font-size:16px; line-height:1.35; font-weight:640; white-space:nowrap }
+.spread-pos { color:var(--good); font-weight:580 }
+#dealsTable .alternative { font-variant-numeric:tabular-nums }
+.price-change { animation:priceChange 1.4s var(--curve) }
+@keyframes priceChange { 0% { transform:translateY(-3px);color:var(--accent) } 65% { transform:none;color:var(--accent) } }
+.after-table { margin-top:17px; flex-wrap:wrap }
+.after-table p { margin:0 }
+.after-table a { font-weight:560 }
+.guide { border-top:1px solid var(--line) }
+.steps { list-style:none; padding:0; margin:35px 0 0; display:grid; grid-template-columns:repeat(3,1fr); gap:6%; counter-reset:step }
+.steps li { counter-increment:step; position:relative; padding-left:48px }
+.steps li::before { content:counter(step); position:absolute; left:0; top:-5px; font:600 14px/34px var(--mono); width:34px; text-align:center; border-radius:50%; border:1px solid var(--accent-line); color:var(--accent); background:var(--accent-soft) }
+.steps h3 { font-size:18px; margin-bottom:10px; font-weight:630 }
+.steps p,.faq p,#pricing p { color:var(--muted); margin:0; font-size:15px; line-height:1.65 }
+#pricing { padding:clamp(26px,4vw,52px); border-radius:var(--r-md); background:var(--surface); border:1px solid var(--line-strong); gap:24px; flex-wrap:wrap }
+#pricing p { margin-top:10px; color:var(--text-2) }
+.faq { display:grid; grid-template-columns:1fr 1.65fr; gap:22px }
+.faq h2 { padding-top:16px }
+.faq details { border-bottom:1px solid var(--line-strong) }
+.faq summary { cursor:pointer; padding:19px 0; list-style:none; font-size:17px; font-weight:530; display:flex; justify-content:space-between; gap:24px }
+.faq summary::-webkit-details-marker { display:none }
+.faq summary::after { content:"+"; color:var(--accent); font:400 23px/1.1 var(--mono); transition:transform .26s var(--curve) }
+.faq details[open] summary::after { transform:rotate(45deg) }
+.faq p { max-width:72ch; padding:0 18px 22px 0; animation:menuIn 230ms var(--curve) }
+@media(max-width:1099px){
+ .finder { padding-left:13px; gap:10px }
+ .finder .primary { padding-inline:17px; height:44px }
+ .partners { gap:24px }
+ #partners { gap:10px; padding-right:0 }
+ .item-pick { gap:9px }
+ .steps { gap:3% }
+ #dealsTable td:first-child { width:26% }
+}
+@media(max-width:930px){
+ .lead { font-size:15px; max-width:365px }
+ .finder button svg { display:none }
+ .finder input { font-size:16px }
+ .partner-summary { display:none }
+ #partners { padding-inline:3% }
+ .steps,.faq { grid-template-columns:1fr; gap:24px }
+ #dealsTable .market-mark { display:none }
+ #dealsTable .skin-icon { width:35px; height:32px }
+ #dealsTable td { font-size:13px }
+ #dealsTable .save { margin-left:3px }
+}
+@media(max-width:760px){
+ .lead { font-size:15px; max-width:430px }
+ .finder { margin-top:20px; max-width:none; padding:5px 5px 5px 10px; border-radius:8px; gap:8px }
+ .finder input { font-size:16px }
+ .finder>svg { width:19px }
+ .finder .primary { height:44px; padding:0 14px }
+ .partners { padding:12px 0; min-height:108px }
+ #partners { display:grid; grid-template-columns:1fr 1fr; gap:5px 14px; padding:0 }
+ #partners a { font-size:15px; gap:8px }
+ .market-mark { width:29px; height:29px }
+ .market-mark svg { width:19px }
+ .block { padding-block:34px }
+ .block-head { align-items:flex-start; margin-bottom:16px }
+ .block h2 { font-size:clamp(22px,5.6vw,27px) }
+ .deal-actions a { display:none }
+ #dealsAt { font-size:12px }
+ #deals .table-wrap { overflow:visible }
+ #dealsTable,#dealsTable tbody { display:block }
+ #dealsTable thead { clip-path:inset(50%); position:absolute; height:1px; width:1px; overflow:hidden }
+ #dealsTable tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:14px 9px; padding:17px }
+ #dealsTable tr+tr { border-top:1px solid var(--line-strong) }
+ #dealsTable td { display:block; padding:0; border:0; font-size:14px; white-space:normal; overflow-wrap:anywhere; text-align:left }
+ #dealsTable td:first-child { width:100%; grid-column:1/-1; font-size:15px }
+ #dealsTable .skin-icon { display:block; width:48px; height:38px }
+ #dealsTable td:nth-child(2) { grid-row:3 }
+ #dealsTable td:nth-child(5) { grid-row:3 }
+ #dealsTable .market-mark { display:flex }
+ #dealsTable td:nth-child(6) { grid-column:1/-1 }
+ #dealsTable .mini { width:100%; height:42px }
+ #dealsTable td[data-label]::before { content:attr(data-label); display:block; color:var(--muted); font-size:12px; margin-bottom:3px }
+ #dealsTable .quote-time { white-space:normal }
+ #dealsTable .item-market { padding-top:16px }
+ .steps { margin-top:26px }
+ #pricing { padding:24px }
+ #pricing h2 { font-size:25px }
+ .faq summary { font-size:16px }
+ .faq h2 { padding:0 }
+ .faq { gap:8px }
+}
+@media(max-width:370px){
+ .finder>svg { display:none }
+ #dealsTable tr { padding:13px }
+}
+@media(forced-colors:active){ #headline span { -webkit-text-fill-color:currentColor } }
+
+#dealsTable .skin-photo { width:78px; height:54px }
+@media(max-width:1099px) { #dealsTable .skin-photo { width:55px; height:46px } }
+@media(max-width:930px) and (min-width:761px) { #dealsTable .skin-photo { width:40px; height:36px } }
+@media(max-width:760px) { #dealsTable .skin-photo { width:75px; height:52px } }
+
+/* Путь прокрутки сцены ограничен первым экраном. Не меняем поведение колеса и жестов. */
+@media (prefers-reduced-motion:no-preference) {
+ .exhibit.showcase::after { content:""; display:block; height:clamp(290px,32vw,455px) }
+ .exhibit.showcase .hero { position:sticky; top:var(--pin,73px) }
+}
+@media (prefers-reduced-motion:no-preference) and (max-width:760px) {
+ .exhibit.showcase::after { height:clamp(210px,61vw,330px) }
+}
+
+/* Мышь и клавиатура открывают тот же кейс, что и прокрутка. */
+.reveal-hint,.case-close { position:absolute; border:0; background:transparent; padding:0; border-radius:16px }
+.reveal-hint { inset:4% 2% }
+.case-close { width:36%; left:32%; top:54%; height:42% }
+@media(prefers-reduced-motion:reduce) {
+ .scope.ready .product img { visibility:visible }
+ .scope.ready canvas { visibility:hidden }
+ .product,.coordinates,.contours { transform:none !important }
+}
+
+#dealsTable .spread-pos { font-variant-numeric:tabular-nums }
+#dealsTable .spread-pos + small { line-height:1.45 }
+#deals .after-table a { white-space:nowrap }
+@media(min-width:1100px) {
+ #dealsTable .spread-pos,#dealsTable .spread-pos + small { white-space:nowrap }
+}
+@media(min-width:761px) and (max-width:1099px) {
+ #dealsTable :is(th,td) { padding-inline:8px }
+ #dealsTable .alternative { white-space:normal }
+ #dealsTable .best b { font-size:14px }
+}
+@media(max-width:760px) {
+ #dealsAt { line-height:1.5 }
+ #dealsTable td:nth-child(5) { line-height:1.4 }
+ #dealsTable td:nth-child(5) small { display:inline; margin-left:6px }
+}

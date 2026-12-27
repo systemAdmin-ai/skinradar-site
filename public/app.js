@@ -1,0 +1,101 @@
+/* Витрина использует только сопоставимые цены оружия. Фильтрация и сортировка идут до LIMIT на сервере. */
+const quickIcons = ["AK-47", "AWP", "Knife", "Gloves"];
+document.querySelectorAll(".shortcuts a").forEach((a,i)=>{
+  a.insertAdjacentHTML("afterbegin",skinIcon(quickIcons[i]));
+});
+const dealsBody = $("#dealsTable tbody");
+const refresh = $("#refreshPrices");
+const clock = new Intl.DateTimeFormat("ru-RU", {hour:"2-digit",minute:"2-digit"});
+const brands = {
+  market_csgo: ["#395548","M3 19V5l9 9 9-9v14"],
+  waxpeer: ["#564e62","M2 5l5 14 5-10 5 10 5-14"],
+  lis_skins: ["#a34a24","M3 4l9 5 9-5-3 13-6 4-6-4ZM6 10l6 8 6-8"],
+  csfloat: ["#345264","M18 5a9 9 0 1 0 0 14M11 8h10m-9 5h6"],
+};
+function marketMark(key) {
+  const [ink,path] = Object.hasOwn(brands,key) ? brands[key] : ["#49564e","M4 20 20 4"];
+  return `<span class="market-mark" style="color:${ink}">${uiGlyph(path,23)}</span>`;
+}
+
+function showIndex(data,sources) {
+  const active = sources.filter(s=>s.status==="fresh");
+  const val = data?.pool;
+  const stats = $("#indexStats");
+  stats.classList.toggle("live", active.length>0);
+  $("span",stats).textContent = val>0 && active.length
+    ? "В радаре " + val.toLocaleString("ru-RU") + " " + plural(val)
+    : sources.length ? "Свежих цен пока нет" : "Проверить источники";
+  $("#sourceCount").textContent = sources.length ? "Площадки · "+sourceSummary(sources) : "Источники цен";
+  const holder = $("#partners");
+  // Не сбрасывать фокус или позицию при фоновом обновлении.
+  if (!holder.contains(document.activeElement)) {
+    holder.innerHTML = sources.map(s => {
+      const fresh = s.status==="fresh";
+      const next = fresh ? "/skinradar-site/radar.html?provider="+encodeURIComponent(s.provider) : "/skinradar-site/providers.html";
+      const hint = fresh ? "К предложениям" : "Нет свежих цен";
+      return `<a class="${fresh?"":"inactive"}" href="${next}" title="${hint}">${marketMark(s.provider)}${esc(providerLabel(s.provider))}<span class="visually-hidden"> — ${hint}</span></a>`;
+    }).join("");
+  }
+}
+
+function plural(n) {
+  const last = n%10;
+  if (n%100>=11 && n%100<=14) return "предметов";
+  return last===1 ? "предмет" : last>=2 && last<=4 ? "предмета" : "предметов";
+}
+function dealRow(item) {
+  const benefit = `<span class="spread-pos">${pct(item.saving_pct)}</span>
+      <small>${money(item.saving_rub)}</small>`;
+  const open = /^https:\/\//i.test(item.url)
+    ? externalLink(item.url,'Открыть '+uiGlyph("M5 19 18 6M6 6h12v12",15),"ghost mini btn-like") : "—";
+  const name = item.item_name;
+  const short = name.replace(/ \((Factory New|Minimal Wear|Field-Tested|Well-Worn|Battle-Scarred)\)$/,"");
+  const wear = name.slice(short.length).trim().slice(1,-1);
+  return `<tr data-name="${esc(name)}">
+    <td><a class="item-pick" href="/skinradar-site/radar.html?q=${encodeURIComponent(name)}&amp;exact=1">${skinImage(name,false,item.image_id)}<span>${esc(short)}${wear?`<small>${esc(wear)}</small>`:""}</span></a></td>
+    <td><span class="item-market">${marketMark(item.provider)}${esc(providerLabel(item.provider))}</span></td>
+    <td class="num best" data-label="Мин. цена"><b>${money(item.price)}</b>${quoteTime(item.updated_at)}</td>
+    <td class="num alternative" data-label="Следующая цена">${money(item.next_price)}<small>${esc(providerLabel(item.next_provider))}</small></td>
+    <td class="num" data-label="Разница">${benefit}</td>
+    <td class="num">${open}</td>
+  </tr>`;
+}
+
+async function loadPrices() {
+  if (refresh.disabled) return;
+  refresh.disabled = true;
+  refresh.setAttribute("aria-busy","true");
+  const status = $("#dealsAt");
+  try {
+    const feed = await api("/api/deals?view=weapons&limit=8").catch(()=>null);
+    if (!Array.isArray(feed?.deals)) {
+      status.textContent = "Не удалось получить прайс. Повторим через минуту.";
+      dealsBody.innerHTML = '<tr><td colspan="6" class="muted">Не удалось проверить актуальность цен.</td></tr>';
+      return;
+    }
+    showIndex(feed,feed.sources || []);
+    const items = feed.deals.filter(it=>it.category==="weapon" && it.price>=500 &&
+      it.next_price>it.price && it.saving_pct>0 && it.next_provider && it.next_provider!==it.provider);
+    if (!items.length) {
+      status.textContent = "Ждём следующий сбор цен";
+      dealsBody.innerHTML = '<tr><td colspan="6" class="muted">Пока нет скинов от 500 ₽ с разницей в цене на двух площадках.</td></tr>';
+      return;
+    }
+    const latest = quoteDate(feed.updated_at);
+    status.textContent = "Сортировка по разнице в процентах" +
+      (latest ? " · Обновлено в "+clock.format(latest) : "") + " · Сбор каждые 15 минут";
+    if (!dealsBody.contains(document.activeElement)) dealsBody.innerHTML=items.map(dealRow).join("");
+  } finally {
+    refresh.disabled=false;
+    refresh.removeAttribute("aria-busy");
+  }
+}
+refresh.addEventListener("click",loadPrices);
+loadPrices();
+setInterval(()=>{
+  if (!document.hidden && !dealsBody.contains(document.activeElement)) loadPrices();
+},60000);
+
+document.addEventListener("visibilitychange",()=>{
+  if (!document.hidden && !dealsBody.contains(document.activeElement)) loadPrices();
+});

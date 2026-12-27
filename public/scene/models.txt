@@ -1,0 +1,14 @@
+SkinRadar • коллекция 01
+
+Исходная геометрия — Quaternius, Ultimate Guns Pack.
+https://quaternius.com/packs/ultimategun.html
+CC0 1.0 Universal — https://creativecommons.org/publicdomain/zero/1.0/
+
+01  Assault Rifle   https://poly.pizza/m/K2lXTYFSLC
+02  Sniper Rifle    https://poly.pizza/m/TKaBjAEofL
+03  Assault Rifle   https://poly.pizza/m/Bgvuu4CUMV
+
+Для веб-сцены изменены ориентация и пропорции, удалены повторяющиеся
+вершины, координаты и индексы упакованы в collection-meshes.js.
+Роспись, отделка и движение созданы для SkinRadar. Это демонстрационные
+объекты, не товары из каталога, не модели и не скины из игры CS2.

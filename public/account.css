@@ -1,0 +1,311 @@
+/* Вход и профиль — используются только на этих двух страницах. */
+:is(.auth-wrap, .account-page) {
+  --form-curve: cubic-bezier(.26,.65,.25,1);
+  --field-edge: #858980;
+  --field-bg: var(--panel);
+  font-size: 14px;
+  line-height: 1.55;
+}
+:is(.auth-wrap, .account-page) :is(button,.btn-like) {
+  white-space: normal;
+  height: auto;
+  min-height: 44px;
+  padding-block: 9px;
+  line-height: 1.35;
+}
+:is(.auth-wrap, .account-page) .field { min-width: 0; gap: 7px; margin: 0 0 16px; }
+:is(.auth-wrap, .account-page) .field > span { font-size: 13px; font-weight: 530; color: var(--text-2); }
+:is(.auth-wrap, .account-page) :is(input,select) {
+  min-width: 0;
+  min-height: 46px;
+  width: 100%;
+  margin: 0;
+  background-color: var(--field-bg);
+  border-color: var(--field-edge);
+  border-radius: 7px;
+  font: 440 15px/1.3 var(--sans);
+  color: var(--text);
+}
+:is(.auth-wrap, .account-page) select {
+  background-position: calc(100% - 17px) 50%,calc(100% - 12px) 50%;
+}
+:is(.auth-wrap, .account-page) :is(input,select):hover { border-color: var(--muted); }
+:is(.auth-wrap, .account-page) :is(input,select):focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-color: var(--accent);
+  box-shadow: none;
+}
+:is(.auth-wrap, .account-page) input[aria-invalid="true"] { border-color: var(--bad); }
+:is(.auth-wrap, .account-page) input.otp {
+  font: 540 19px/1.2 var(--mono);
+  letter-spacing: .22em;
+}
+:is(.auth-wrap, .account-page) .fine { margin: 12px 0 0; color: var(--muted); line-height: 1.55; font-size: 13px; }
+:is(.auth-wrap, .account-page) .note { margin: 12px 0 0; line-height: 1.5; min-height: 0; overflow-wrap: anywhere; }
+:is(.auth-wrap, .account-page) .note:empty, .security .fine:empty { margin: 0; }
+:is(.auth-wrap, .account-page) .note.err:not(:empty) {
+  border-inline-start: 2px solid currentColor;
+  padding-left: 10px;
+}
+:is(.auth-entry, .account-grid h2) svg {
+  width: 20px; height: 20px;
+  flex: none; fill: none; stroke: currentColor;
+  stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
+}
+
+/* Вход. На широком экране чертёж занимает левую половину. */
+main.auth-wrap {
+  display: grid;
+  align-items: start;
+  max-width: 1080px;
+  margin: 0 auto;
+  /* Вкладки остаются под указателем при смене формы. */
+  padding: clamp(34px, 50svh - 352px, 116px) clamp(18px, 5vw, 52px) 40px;
+}
+.auth-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(390px, .99fr);
+  border: 1px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--panel);
+  box-shadow: 0 14px 40px #33322208;
+  overflow: clip;
+}
+.auth-art {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  background: var(--surface);
+  color: var(--text-2);
+  border-right: 1px solid var(--line-strong);
+}
+.auth-art::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background-image: linear-gradient(90deg, #363c3811 1px, transparent 1px),
+                    linear-gradient(#363c3811 1px, transparent 1px);
+  background-position: 50% 50%;
+  background-size: 24px 24px;
+}
+.auth-art > svg { display: block; width: 92%; max-width: 458px; height: auto; }
+.auth-scan { color: var(--accent); stroke: currentColor; transform: rotate(32deg); }
+.auth-check { stroke: var(--accent); }
+.auth-key { display: none; }
+.auth-panel:has(#challengeForm:not([hidden])) .auth-key { display: block; }
+.auth-panel:has(#challengeForm:not([hidden])) .auth-check { display: none; }
+.auth-content { min-width: 0; align-self: center; padding: clamp(32px, 4vw, 56px); }
+.auth-modes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  isolation: isolate;
+  position: relative;
+  margin-bottom: 28px;
+  border-bottom: 1px solid var(--line-strong);
+}
+.auth-modes::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: auto auto -1px 0;
+  height: 2px;
+  width: 50%;
+  background: var(--accent);
+}
+.auth-modes[data-selected="signup"]::before { transform: translateX(100%); }
+.auth-modes .tab {
+  min-height: 44px;
+  padding: 8px 8px 14px;
+  border-radius: 0;
+  font-size: 14px;
+  font-weight: 570;
+  color: var(--muted);
+  background: transparent;
+}
+.auth-modes .tab.active { color: var(--accent); background: transparent; }
+.auth-modes .tab:hover { color: var(--text); }
+.auth-wrap h1 {
+  margin-bottom: 11px;
+  font-family: var(--display);
+  font-size: clamp(29px, 3.2vw, 43px);
+  letter-spacing: -.015em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+#loginIntro { margin: 0 0 24px; color: var(--muted); text-wrap: pretty; }
+.auth-entry { position: relative; display: block; }
+.auth-entry svg {
+  position: absolute;
+  inset: 50% auto auto 15px;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.auth-entry:focus-within svg { color: var(--text); }
+.auth-entry input { padding-left: 46px; }
+.auth-content .wide { display: flex; width: 100%; min-height: 48px; }
+.auth-content form > .primary { margin-top: 24px; }
+#loginCode.otp { min-height: 56px; padding-left: calc(12px + .22em); font-size: 24px; text-align: center; }
+#useBackup { margin-top: 10px; }
+#backToLogin { display: flex; margin: 6px auto 0; padding-inline: 8px; color: var(--muted); background: none; }
+#backToLogin:hover { color: var(--text); }
+
+/* Общая секция защиты. Панель с кодами получает всю ширину колонки. */
+.account-grid, .account-column {
+  display: grid;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+.account-grid { grid-template-columns: minmax(0, 1.78fr) minmax(300px, 1fr); }
+.account-grid .card {
+  margin: 0;
+  min-width: 0;
+  padding: clamp(18px, 2vw, 26px);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.account-grid h2 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  letter-spacing: -.024em;
+  line-height: 1.3;
+  font-weight: 630;
+  margin: 0 0 15px;
+}
+.account-grid h2 svg { color: var(--text-2); }
+.account-grid h3 { margin: 0 0 10px; font-size: 16px; line-height: 1.35; }
+.account-grid p.muted { max-width: 56ch; margin: 0 0 16px; }
+.account-grid .pill {
+  display: inline-flex;
+  vertical-align: middle;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+  max-width: 100%;
+  letter-spacing: 0;
+  font-size: 12px;
+  font-weight: 520;
+  line-height: 1.4;
+  text-transform: none;
+  padding: 4px 9px;
+  border-radius: 5px;
+  white-space: normal;
+}
+.account-grid .pill.ok::before {
+  content: "";
+  width: 8px; height: 4px; flex: none;
+  border: solid currentColor; border-width: 0 0 1.6px 1.6px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.account-details .kv {
+  display: grid;
+  grid-template-columns: 1fr minmax(88px, auto);
+  gap: 12px;
+  align-items: baseline;
+  margin: 0;
+  font-size: 13px;
+}
+.account-details .kv dd { text-align: end; margin: 0; max-width: 116px; }
+.account-details .kv dd:not(#kvPlan) { font-family: var(--mono); }
+.account-details .kv dt { color: var(--muted); }
+.account-session #logoutBtn, .currency-form button { width: 100%; }
+#curSubmit, #pwSubmit { background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); }
+#curSubmit:hover, #pwSubmit:hover { background: var(--raised); color: var(--text); }
+#pwForm .note:not(:empty) { margin: 0 0 14px; }
+.protection { container-type: inline-size; }
+.security-title, .security-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.security-title { justify-content: space-between; margin-bottom: 12px; }
+.security-title h2 { margin: 0; }
+.security .address { overflow-wrap: anywhere; color: var(--text-2); font-weight: 510; margin: 0; }
+.security .security-actions { margin-top: 14px; }
+.security #emailHint { margin-top: 8px; }
+.security .danger { color: var(--bad); }
+.security + .security { border-top: 1px solid var(--line-strong); padding-top: 24px; margin-top: 24px; }
+.security-form { margin-top: 16px; }
+.security:not(:has(> button:not([hidden]),form:not([hidden]))) #mfaIntro { margin-bottom: 0; }
+.mfa-grid { display: grid; grid-template-columns: minmax(0, 36%) minmax(0, 1fr); gap: 22px; align-items: start; }
+#mfaQr { display: block; width: min(220px, 100%); height: auto; aspect-ratio: 1; background: white; border-radius: 7px; image-rendering: pixelated; }
+#manualKey { margin: 0 0 16px; }
+#manualKey summary { cursor: pointer; color: var(--accent); min-height: 32px; }
+#manualKey summary:hover { color: var(--text); }
+#mfaSecret, #recoveryCodes code {
+  display: block;
+  overflow-wrap: anywhere;
+  user-select: all;
+  -webkit-user-select: all;
+  padding: 10px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  font-family: var(--mono);
+}
+#mfaSecret { margin-top: 8px; }
+#recoveryCodes {
+  display: grid;
+  gap: 7px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 254px), 1fr));
+  margin: 12px 0 16px;
+}
+#recoveryCodes code { text-align: center; font-size: clamp(11px, 3.5vw, 13px); padding-inline: 5px; }
+@container (max-width: 505px) {
+  .mfa-grid { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  #mfaQr { margin-inline: auto; }
+}
+@media (max-width: 865px) {
+  .account-grid { grid-template-columns: minmax(0, 1fr); }
+  main.auth-wrap { max-width: 520px; padding: clamp(56px, 20svh - 84px, 104px) 18px 30px; }
+  .auth-panel { position: relative; display: block; overflow: visible; }
+  .auth-art {
+    position: absolute;
+    top: -38px;
+    left: calc(50% - 38px);
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    border: 1px solid var(--line-strong);
+  }
+  .auth-art::before, .guide-lines { display: none; }
+  .auth-art > svg { width: 100%; }
+  .auth-shield, .auth-art use { stroke-width: 3px; }
+  .auth-content { padding: 52px clamp(18px, 5.2vw, 36px) 25px; }
+  .auth-content .auth-modes { margin-bottom: 22px; }
+  :is(.auth-wrap,.account-page) :is(input,select) { font-size: 16px; }
+}
+@media (max-width: 480px) {
+  .account-grid { gap: 14px; }
+  .account-grid .account-column { gap: 14px; }
+  .account-grid :is(button, .btn-like), .security-actions > * { width: 100%; }
+  .auth-wrap .auth-modes .tab { padding-inline: 4px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .auth-modes::before { transition: transform 330ms var(--form-curve); }
+  .auth-scan { animation: auth-lock 1.35s cubic-bezier(.36,.14,.21,1) both; }
+  .auth-check { stroke-dasharray: 1; animation: auth-draw 550ms 480ms var(--form-curve) both; }
+  .auth-key { animation: account-open 270ms var(--form-curve); }
+  .auth-shield { animation: auth-align 1100ms var(--form-curve) both; }
+  .auth-entry svg { transition: color 140ms ease; }
+  #challengeForm, .security-form, .mfa-grid, #recoveryPanel, #curField {
+    animation: account-open 280ms var(--form-curve);
+  }
+  :is(.auth-wrap, .account-page) .note:not(:empty) { animation: account-open 180ms var(--form-curve); }
+  :is(.auth-wrap, .account-page) .primary[type="submit"]:disabled::before {
+    content: "";
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    animation: account-wait .8s linear infinite;
+  }
+}
+@keyframes auth-lock { from { transform: rotate(-4deg); } to { transform: rotate(32deg); } }
+@keyframes auth-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes auth-align { from { transform: rotate(12deg); } to { transform: rotate(0deg); } }
+@keyframes account-open { from { opacity: .35; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@keyframes account-wait { to { transform: rotate(1turn); } }

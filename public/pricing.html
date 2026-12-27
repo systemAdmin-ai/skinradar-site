@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; form-action 'self'; connect-src 'self' https://skinradar-api.notchdeck.workers.dev; img-src 'self' data: https://community.akamai.steamstatic.com/economy/image/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Тарифы — SkinRadar</title>
+<meta name="description" content="Сравнивайте цены на скины CS2 бесплатно или подключите Pro, чтобы отслеживать до 50 предметов.">
+<meta name="theme-color" content="#f4f2eb">
+<link rel="preload" href="fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/oswald-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=81">
+<link rel="stylesheet" href="ui.css?v=81">
+<link rel="stylesheet" href="membership.css?v=81">
+<link rel="icon" href="/skinradar-site/mark.svg?v=81">
+</head>
+<body data-page="/skinradar-site/pricing.html">
+<header id="topbar"></header>
+<div class="shell">
+  <nav id="sidenav" aria-label="Личный раздел и помощь"></nav>
+  <main class="page member">
+    <div class="page-head">
+      <div>
+        <h1>Тарифы</h1>
+        <p>Ищите скины бесплатно или отслеживайте цены с Pro.</p>
+      </div>
+    </div>
+
+    <div class="rate-pair">
+      <article class="rate" aria-labelledby="freeTitle">
+        <div class="rate-heading">
+          <div class="member-line">
+            <h2 id="freeTitle">Free</h2>
+            <span class="member-tag" id="currentFree" hidden>Ваш тариф</span>
+          </div>
+          <svg class="rate-mark" viewBox="0 0 110 86" aria-hidden="true">
+            <path class="plan-guide" d="M12 19h85M12 43h85M12 67h85M31 5v76M55 5v76M79 5v76"/>
+            <circle cx="55" cy="43" r="32" class="plan-datum"/>
+            <circle cx="55" cy="43" r="24"/>
+            <path d="M55 12v13m0 36v13M24 43h13m36 0h13"/>
+            <circle class="plan-point" cx="55" cy="43" r="3"/>
+          </svg>
+          <p>Для поиска</p>
+        </div>
+        <p class="rate-price">0 ₽ <small>без ограничений по времени</small></p>
+        <ul>
+          <li>Поиск по названию, типу и износу</li>
+          <li>Сравнение цен на площадках</li>
+          <li>Ссылки на предметы в Steam</li>
+          <li>История цен за 24 часа</li>
+        </ul>
+        <div class="rate-action">
+          <a class="ghost btn-like" href="/skinradar-site/radar.html">Открыть радар</a>
+          <p class="rate-caption" id="freeNote">Можно искать без регистрации или <a href="/skinradar-site/login.html?mode=signup">создать аккаунт</a>.</p>
+        </div>
+      </article>
+      <article class="rate rate-plus" aria-labelledby="proTitle">
+        <div class="rate-heading">
+          <div class="member-line">
+            <h2 id="proTitle">Pro</h2>
+            <span class="member-tag is-active" id="proBadge" hidden></span>
+          </div>
+          <svg class="rate-mark" viewBox="0 0 110 86" aria-hidden="true">
+            <path class="plan-guide" d="M5 19h100M5 43h100M5 67h100M15 5v76M35 5v76M55 5v76M75 5v76M95 5v76"/>
+            <path d="M5 55h100" class="plan-datum"/>
+            <path class="plan-trace" d="M6 38 24 30 35 36 52 16 75 55 96 24 104 31" pathLength="100"/>
+            <circle class="plan-point" cx="75" cy="55" r="3"/>
+            <circle class="plan-target" cx="75" cy="55" r="9"/>
+          </svg>
+          <p>Для отслеживания</p>
+        </div>
+        <p class="rate-price"><span id="priceLabel">—</span> <small id="priceTerm"></small></p>
+        <ul>
+          <li>Все возможности Free</li>
+          <li>До 50 предметов в вишлисте</li>
+          <li>Свой порог цены для каждого скина</li>
+          <li>Лента срабатываний в вишлисте</li>
+        </ul>
+        <div class="rate-action">
+          <button class="primary" type="button" id="buyPro" aria-describedby="proNote" disabled>Получить Pro</button>
+          <a class="primary btn-like" id="proNext" hidden href="/skinradar-site/radar.html">Выбрать предмет</a>
+          <p class="rate-caption" id="proNote" role="status">Уточняем условия…</p>
+          <p class="note" id="note" role="status"></p>
+        </div>
+      </article>
+    </div>
+
+    <section class="rate-questions" aria-labelledby="pricingHelp">
+      <h2 id="pricingHelp">Как работает Pro</h2>
+      <details>
+        <summary>Как настроить уведомление о цене?</summary>
+        <p>Откройте предмет в <a href="/skinradar-site/radar.html">радаре</a>, укажите максимальную цену и сохраните его. Сканер проверяет Market.CSGO и Waxpeer. Когда цена достигнет порога или опустится ниже, запись появится в вишлисте. Для каждого предмета отправляем не больше одного уведомления за шесть часов.</p>
+      </details>
+      <details>
+        <summary>Что произойдёт после окончания Pro?</summary>
+        <p>Сравнение цен останется доступным. Сохранённые скины и история срабатываний останутся в вишлисте, но отслеживание приостановится.</p>
+      </details>
+    </section>
+  </main>
+</div>
+<footer class="foot">
+  <span>SkinRadar · Поиск скинов CS2</span>
+  <a href="/skinradar-site/providers.html">Источники цен</a>
+</footer>
+<script src="shell.js?v=81"></script>
+<script src="pricing.js?v=81"></script>
+</body>
+</html>

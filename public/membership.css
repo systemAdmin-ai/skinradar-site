@@ -1,0 +1,387 @@
+/* Общие детали кабинета, вишлиста и тарифов. */
+.member {
+  --inset: clamp(18px, 2.45vw, 30px);
+  --member-motion: cubic-bezier(.28, .64, .25, 1);
+}
+.member :is(p, dd, small, li), #removeName { overflow-wrap: anywhere; }
+.member .page-head { align-items: center; }
+.member .page-head h1:only-child { margin: 0; }
+.member .page-head p { max-width: 64ch; }
+.member-panel, .rate {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  min-width: 0;
+  padding: var(--inset);
+}
+.member-panel h2, #removeWish h2, .rate-questions h2 {
+  font-size: clamp(18px, 1.65vw, 21px);
+  font-weight: 620;
+  letter-spacing: -.025em;
+  line-height: 1.25;
+  margin: 0;
+}
+.member :is(.primary, .ghost) {
+  min-height: 42px;
+  height: auto;
+  padding-block: 9px;
+  line-height: 1.4;
+  white-space: normal;
+  text-align: center;
+}
+.member .note { min-height: 0; }
+.member .note:empty, .member #tgHint:empty { display: none; }
+.member-line, .member-panel h2, .member-link, .member-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.member-line { justify-content: space-between; }
+.member-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.member-panel h2 .member-icon { width: 22px; height: 22px; color: var(--text-2); }
+.member-tag {
+  display: inline-flex;
+  align-items: center;
+  font: 520 12px/1.35 var(--sans);
+  letter-spacing: 0;
+  color: var(--text-2);
+  background: var(--surface);
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  padding: 4px 10px;
+}
+.member-tag.is-active { color: var(--accent); background: var(--accent-soft); border-color: var(--accent-line); }
+.member-link, .member :is(.member-details, .rate-caption, .rate-questions) a {
+  color: var(--accent);
+  font-weight: 530;
+  transition: color var(--ease);
+}
+.member-link { min-height: 40px; font-size: 14px; gap: 7px; }
+.member-link:hover, .member :is(.member-details, .rate-caption, .rate-questions) a:hover, #alertList a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  color: var(--text);
+}
+
+/* Кабинет. Пятьдесят делений соответствуют доступным местам. */
+.member-grid {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+}
+.quota-panel {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2vw, 26px);
+}
+.quota-meter {
+  flex: 0 0 34%;
+  max-width: 156px;
+  aspect-ratio: 1;
+  display: grid;
+  align-items: center;
+  text-align: center;
+  font-size: 13px;
+  color: var(--muted);
+}
+.quota-meter > * { grid-area: 1 / 1; }
+.quota-meter b { display: block; font: 520 clamp(26px, 3vw, 38px)/1.15 var(--display); letter-spacing: -.015em; color: var(--text); }
+.quota-meter svg { width: 100%; transform: rotate(-90deg); }
+.quota-meter circle { fill: none; stroke: var(--line); stroke-width: 4; }
+.quota-meter .meter-notch { stroke-width: 5; stroke: var(--muted); }
+.quota-meter .meter-division { stroke-width: 10; stroke: var(--text); }
+#quotaRing { stroke: var(--accent); }
+.quota-panel p, .telegram-panel p:not(.note), #wishGate p {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.quota-panel a, .telegram-panel button { margin-top: 18px; }
+.identity-panel { grid-area: 1 / 2 / span 2; display: flex; flex-direction: column; }
+.member-details { margin: 14px 0; }
+.member-details div {
+  padding: 15px 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: 14px;
+  line-height: 1.5;
+  border-bottom: 1px solid var(--line);
+}
+.member-details dt { color: var(--muted); }
+.member-details dd { margin: 0 0 0 auto; max-width: 100%; text-align: right; min-width: 0; }
+.identity-panel > a { align-self: flex-start; margin-top: auto; }
+.telegram-panel { align-self: stretch; }
+.telegram-panel code { color: var(--text); user-select: all; -webkit-user-select: all; }
+.member-links { gap: 4px 24px; padding: 18px 0 0; }
+.member-links .member-link { color: var(--text-2); }
+
+/* Знаки тарифов показывают точку поиска и пересечение порога цены. */
+.rate-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.rate {
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.rate-plus { border-color: var(--accent); }
+.rate .member-line { justify-content: flex-start; }
+.rate-heading { min-height: 79px; padding-right: 110px; }
+.rate-heading h2 { font-size: clamp(25px, 2.35vw, 32px); margin: 0; line-height: 1.2; letter-spacing: -.035em; }
+.rate-heading p { color: var(--muted); margin: 4px 0 0; font-size: 14px; }
+.rate-mark {
+  width: 103px;
+  height: 80px;
+  position: absolute;
+  right: var(--inset);
+  top: var(--inset);
+  color: var(--text-2);
+  stroke: currentColor;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+  pointer-events: none;
+}
+.plan-guide { stroke: var(--line); stroke-width: 1; }
+.plan-datum { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.plan-point { fill: currentColor; stroke: none; }
+.rate-plus .plan-point { fill: var(--accent); }
+.plan-target { stroke: var(--accent); stroke-width: 1.4; }
+.rate-price {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-weight: 610;
+  font-size: clamp(34px, 3.2vw, 46px);
+  letter-spacing: -.045em;
+  line-height: 1.15;
+  padding-block: 14px 24px;
+  margin: 0;
+  border-bottom: 1px dashed var(--line-strong);
+}
+.rate-price small { font-size: 13px; color: var(--muted); font-weight: 460; line-height: 1.45; letter-spacing: 0; }
+.rate ul { list-style: none; font-size: 14px; margin: 24px 0 30px; padding: 0; }
+.rate li { padding-left: 26px; position: relative; color: var(--text-2); line-height: 1.55; }
+.rate li + li { margin-top: 12px; }
+.rate li::before {
+  content: "";
+  position: absolute;
+  width: 11px;
+  height: 6px;
+  top: .42em;
+  left: 2px;
+  border-left: 1.75px solid var(--text-2);
+  border-bottom: 1.75px solid var(--text-2);
+  transform: rotate(-45deg);
+}
+.rate-action { display: flex; flex-direction: column; margin-top: auto; }
+.rate-action :is(.primary,.ghost) { min-height: 46px; }
+.rate-caption { text-align: center; margin: 11px 0 0; font-size: 13px; line-height: 1.5; min-height: 3em; color: var(--muted); }
+.rate-questions { margin-top: 32px; }
+.rate-questions h2 { margin-bottom: 10px; }
+.rate-questions details { border-bottom: 1px solid var(--line); }
+.rate-questions summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  gap: 16px;
+  list-style: none;
+  padding: 18px 0;
+  font-size: 15px;
+  font-weight: 540;
+}
+.rate-questions summary::-webkit-details-marker { display:none; }
+.rate-questions summary::after {
+  content: "";
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin: 0 6px;
+  border: solid var(--muted);
+  border-width: 0 1.7px 1.7px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.rate-questions details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.rate-questions p { font-size: 14px; line-height: 1.6; color: var(--muted); margin: 0 0 18px; max-width: 70ch; }
+
+/* Список предметов и пороги. */
+.wish-positions, .wish-history { margin-top: 16px; }
+#wishGate, .wish-fields {
+  display: grid;
+  align-items: center;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 18px;
+}
+.wish-fields {
+  grid-template-columns: minmax(0, 1fr) minmax(130px, 20%) auto;
+  gap: 12px;
+  margin-top: 18px;
+  align-items: end;
+}
+.wish-fields .field { min-width: 0; margin: 0; }
+.wish-fields .field span { color: var(--text-2); font-size: 13px; }
+.wish-fields input { min-width: 0; margin: 0; height: 44px; }
+.wish-fields button { min-height: 44px; }
+.wish-intro .note { margin-top: 12px; }
+.wish-positions .member-line { margin-bottom: 12px; }
+#reloadWish { font-size: 13px; }
+#wishStatus:not(:empty) { margin: 0 0 10px; }
+.member .wish-table { table-layout: fixed; width: 100%; min-width: 0; }
+.wish-table :is(th,td) {
+  padding: 14px 6px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.wish-table th {
+  position: static;
+  background: none;
+  color: var(--muted);
+  font-size: 12px;
+  letter-spacing: 0;
+  white-space: normal;
+  text-transform: none;
+}
+.wish-table :is(th,td):first-child { text-align: left; padding-left: 0; }
+.wish-table :is(th,td):last-child { padding-right: 0; }
+.wish-table th:nth-child(2) { width: 17%; }
+.wish-table th:nth-child(3) { width: 23%; }
+.wish-table th:nth-child(4) { width: 110px; }
+.wish-table th:last-child { width: 56px; }
+.wish-name { display: flex; align-items: center; gap: 10px; font-weight: 550; line-height: 1.45; }
+.wish-name .skin-icon { width: 48px; height: 36px; flex: none; color: var(--text-2); background: var(--surface); border-radius: var(--r-sm); }
+.wish-hit { color: var(--good); font-weight: 600; }
+.wish-table small, #alertList small {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 430;
+  line-height: 1.45;
+}
+.wish-action .ghost { padding: 8px; width: 42px; color: var(--muted); }
+.wish-action button span { display: none; }
+.wish-action button:hover { color: var(--bad); }
+.member #wishBody .wish-empty {
+  padding: 28px 14px;
+  text-align: center;
+  background: var(--bg);
+  color: var(--muted);
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 440;
+}
+.member #wishBody .wish-empty b { margin-bottom: 3px; display: block; color: var(--text); font-size: 16px; }
+#alertList { list-style: none; margin: 14px 0 0; padding: 0; font-size: 14px; }
+#alertList li:not(.muted) {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--line);
+  padding-block: 14px;
+}
+#alertList li:last-child { padding-bottom: 0; }
+#alertList .wish-hit { text-align: right; min-width: min(112px, 42%); font-variant-numeric: tabular-nums; }
+#removeWish {
+  padding: 24px;
+  background: var(--panel);
+  border-radius: var(--r-md);
+  border: 1px solid var(--line-strong);
+  color: var(--text);
+  width: min(390px, calc(100% - 32px));
+  margin: auto;
+}
+#removeWish::backdrop { background: rgba(32,35,33,.36); }
+#removeName { margin: 14px 0 22px; color: var(--muted); font-size: 14px; }
+#removeWish > div { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+#confirmRemove { background: var(--bad); color: var(--accent-ink); }
+#confirmRemove:hover { background: #842123; }
+
+@media (max-width: 840px) {
+  .member-grid { grid-template-columns: minmax(0,1fr); }
+  .identity-panel { grid-area: auto; }
+  .quota-meter { max-width: 120px; }
+  .wish-name .skin-icon { display: none; }
+}
+@media (max-width: 720px) {
+  .rate-pair, #wishGate { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .rate-heading { min-height: 62px; padding-right: 80px; }
+  .rate-mark { width: 76px; height: 70px; }
+  .rate-price { padding-block: 12px 18px; }
+  .rate ul { margin-block: 18px 22px; }
+  .rate li + li { margin-top: 8px; }
+  .rate-caption { min-height: 0; }
+  .wish-fields { grid-template-columns: minmax(0,1fr) auto; }
+  .wish-fields label:first-child { grid-column: 1/-1; }
+  .wish-fields input { font-size: 16px; }
+  .member .wish-table, .member #wishBody { display: block; }
+  .member .wish-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .member #wishBody tr { display: grid; gap: 12px; padding: 16px 0; border-top: 1px solid var(--line); border-bottom: 0; }
+  .member #wishBody tr:last-child { padding-bottom: 0; }
+  .member #wishBody td { padding: 0; border: 0; }
+  .member #wishBody .wish-empty { display: block; }
+  .member #wishBody td.num { display: flex; justify-content: space-between; gap: 12px; }
+  .member #wishBody td.num::before { content: attr(data-label); color: var(--muted); text-align: left; font-weight: 410; }
+  .member #wishBody button { width: 100%; }
+  .wish-name .skin-icon { display: block; }
+  .wish-action button span { display: inline; }
+}
+@media (max-width: 520px) {
+  .member .page-head > a { width: 100%; }
+  .quota-panel { flex-direction: column; align-items: stretch; text-align: center; gap: 10px; }
+  .quota-meter { flex: none; width: 112px; align-self: center; }
+  .quota-panel a { width: 100%; }
+  .member-details div { padding: 12px 0; }
+  .rate-heading { padding-right: 76px; }
+  .rate-mark { width: 68px; }
+  .member .wish-positions .member-line { align-items: center; }
+  .wish-positions h2 { font-size: 17px; }
+  .wish-positions .member-tag { padding: 3px 7px; }
+  #reloadWish { padding-inline: 8px; }
+}
+@media (max-width: 390px) {
+  .wish-fields { grid-template-columns: minmax(0,1fr); }
+  #reloadWish .member-icon { display: none; }
+  .rate-heading .member-line { gap: 6px; }
+  .rate-heading .member-tag { font-size: 11px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  #quotaRing { transition: stroke-dashoffset .65s var(--member-motion); }
+  .plan-trace { stroke-dasharray: 100; animation: trace-price 1s var(--member-motion) both; }
+  .plan-target, .rate-plus .plan-point { animation: mark-target .52s var(--member-motion) .45s both; }
+  .rate-questions summary::after { transition: transform .32s var(--member-motion); }
+  #proNext:not([hidden]), #removeWish[open] { animation: member-in .32s var(--member-motion); }
+  #reloadWish[aria-busy="true"] svg { animation: member-spin 1.15s linear infinite; }
+  #wishBody tr.wish-added { animation: wish-flash 1.2s ease-out; }
+  .identity-panel .member-icon { transition: transform .2s var(--member-motion); }
+  .identity-panel .member-link:hover .member-icon { transform: translateX(2px); }
+}
+@keyframes trace-price { from { stroke-dashoffset: 100; } }
+@keyframes mark-target { from { opacity: 0; } }
+@keyframes member-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+@keyframes member-spin { to { transform: rotate(360deg); } }
+@keyframes wish-flash { from { background-color: var(--good-soft); } }
+
+.wish-name .skin-photo { width:75px; height:54px }
+@media(min-width:681px) and (max-width:980px) { .wish-name .skin-photo { width:52px; height:39px } }

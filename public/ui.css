@@ -1,0 +1,212 @@
+/* SkinRadar — каркас внутренних страниц. Токены и база — в styles.css. */
+
+.shell {
+  display: grid;
+  grid-template-columns: 184px minmax(0, 1fr);
+  gap: 26px;
+  width: 100%; max-width: var(--wrap);
+  margin: 0 auto;
+  padding: 36px var(--gutter) 72px;
+  align-items: start;
+}
+
+/* ── страница ── */
+/* main в каркасе — grid-item: auto-поля выключают stretch и тянут ширину по контенту */
+.shell > .page { padding:0; margin: 0; width: 100%; min-width: 0; }
+.page { min-width: 0; }
+
+/* кабинет: аккаунт и алерты рядом, быстрые действия — во всю ширину */
+.cab-grid { display: grid; gap: 16px; margin-top: 16px; }
+@media (min-width: 1020px) {
+  .cab-grid { grid-template-columns: 1fr 1fr; align-items: start; }
+  .cab-grid .wide { grid-column: 1 / -1; }
+}
+.cab-grid .card { margin: 0; }
+.kv dd { overflow-wrap: anywhere; }
+.page-head {
+  display: flex; align-items: flex-end; justify-content: space-between;
+  gap: 16px; margin-bottom: 20px; flex-wrap: wrap;
+}
+.page-head h1 { font-size: clamp(29px, 3.4vw, 39px); letter-spacing: -.014em; margin: 0 0 4px; line-height: 1.1; }
+.page-head p { margin: 0; color: var(--muted); font-size: 14px; }
+
+.card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  padding: 20px;
+  margin-bottom: 16px;
+}
+.card h2 { font-size: 15px; font-weight: 590; letter-spacing: -0.01em; margin: 0 0 14px; }
+.card h2 .muted { font-weight: 400; font-size: 13px; }
+
+/* ── показатели ── */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.stat {
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: 14px 16px;
+}
+.stat .k { font-size: 11px; font-weight: 590; text-transform: uppercase; letter-spacing: 0.07em; color: var(--faint); }
+.stat .v { font-size: 22px; font-weight: 510; letter-spacing: -0.02em; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.stat .v.good { color: var(--good); }
+
+.kv { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px 16px; font-size: 14px; }
+.kv dt { color: var(--faint); }
+.kv dd { margin: 0; word-break: break-word; color: var(--text-2); font-variant-numeric: tabular-nums; }
+
+/* ── поля ── */
+.field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 14px; }
+.field span { font-size: 12px; font-weight: 510; color: var(--faint); }
+
+.note { min-height: 18px; font-size: 13px; margin: 6px 0 0; color: var(--muted); }
+.note.err { color: var(--bad); }
+.note.ok { color: var(--good); }
+
+/* ── вход ── */
+.auth-wrap { max-width: 420px; margin: 56px auto; padding: 0 16px; }
+.auth-wrap .card { padding: 28px; }
+.auth-wrap h1 { font-size: 26px; margin-bottom: 6px; }
+
+/* ── метки ── */
+.pill {
+  display: inline-block; padding: 3px 9px; border-radius: 999px;
+  font-size: 11px; font-weight: 590; letter-spacing: 0.03em; text-transform: uppercase;
+}
+.pill.free { background: rgba(255, 255, 255, 0.05); color: var(--muted); border: 1px solid var(--line); }
+.pill.pro { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent-line); }
+.pill.ok { background: var(--good-soft); color: var(--good); border: 1px solid rgba(52, 211, 153, 0.28); }
+
+/* ── вкладки (вход/регистрация) ── */
+.tabs { display: inline-flex; gap: 2px; padding: 3px; margin-bottom: 20px;
+  background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); border-radius: 8px; }
+.tab {
+  height: 30px; padding: 0 14px; background: transparent; border: 0;
+  border-radius: 6px; color: var(--muted); font-size: 13px; font-weight: 510;
+}
+.tab:hover { color: var(--text-2); background: rgba(255, 255, 255, 0.04); }
+.tab.active { color: var(--text); background: rgba(255, 255, 255, 0.08); }
+
+/* ── лента срабатываний ── */
+.alerts { list-style: none; padding: 0; margin: 0; }
+.alerts li {
+  display: flex; justify-content: space-between; gap: 12px;
+  padding: 10px 0; border-bottom: 1px solid var(--line); font-size: 14px;
+}
+.alerts li:last-child { border-bottom: 0; }
+.alerts .hit { color: var(--good); font-variant-numeric: tabular-nums; font-weight: 510; }
+
+/* ── форма в строку ── */
+.row-form { display: grid; grid-template-columns: minmax(0, 2fr) 130px auto; gap: 10px; align-items: end; }
+.row-form input { margin-top: 0; }
+@media (max-width: 640px) { .row-form { grid-template-columns: 1fr; } }
+
+/* ── радар: фильтры ── */
+.filters .f-row {
+  display: grid; gap: 12px; align-items: end;
+  grid-template-columns: minmax(200px, 2fr) repeat(3, minmax(120px, 1fr));
+}
+.filters .f-row.b { grid-template-columns: minmax(300px, 1.9fr) minmax(178px, 1fr) minmax(176px, 1fr) minmax(145px, .9fr); align-items: start; }
+.filters .f-row + .f-row { margin-top: 12px; }
+.filters .field { margin: 0; min-width: 0; }
+.filters select, .filters input { width: 100%; }
+
+/* пара «от — до» в одном поле */
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pair input { margin-top: 0; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 5px; min-height: 36px; align-items: center; }
+.chip {
+  height: 28px; padding: 0 9px;
+  display: inline-flex; align-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 999px;
+  background: transparent; color: var(--muted);
+  font: inherit; font-size: 11.5px; font-weight: 510;
+  cursor: pointer;
+  transition: color var(--ease), background var(--ease), border-color var(--ease);
+}
+.chip:hover { color: var(--text); background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.24); }
+.chip.active { background: var(--accent-soft); border-color: var(--accent-line); color: var(--accent); }
+.chip.active:hover { background: var(--accent-soft); }
+
+.f-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+.f-actions .note { margin: 0; }
+
+.radar-count { font-size: 13px; color: var(--faint); font-variant-numeric: tabular-nums; }
+.radar-count b { color: var(--text); font-size: 18px; font-weight: 510; }
+
+.more-row { display: flex; align-items: center; gap: 12px; padding-top: 14px; }
+
+#radarTable td { vertical-align: middle; }
+#radarBody td.cat { white-space: nowrap; color: var(--muted); font-size: 13px; }
+#radarBody .quotes { font-size: 12px; white-space: nowrap; }
+
+/* колонка Steam: цена — ссылка на лоты, рядом процент выгоды */
+#radarBody td.steam { white-space: nowrap; }
+.steam-link {
+  color: var(--text-2); text-decoration: none;
+  border-bottom: 1px dashed var(--line-strong);
+  font-variant-numeric: tabular-nums;
+}
+.steam-link:hover { color: var(--text); border-bottom-color: var(--muted); }
+.save {
+  display: inline-block; margin-left: 7px; padding: 1px 6px;
+  font-size: 11px; font-weight: 590; border-radius: 999px;
+  font-variant-numeric: tabular-nums;
+}
+.save.good { color: var(--good); background: rgba(70, 200, 130, 0.12); }
+.save.bad { color: var(--muted); background: rgba(255, 255, 255, 0.05); }
+#radarBody td.num .prov { font-size: 11.5px; font-weight: 400; color: var(--muted); letter-spacing: 0; margin-top: 2px; white-space: nowrap; }
+#radarBody .spread-pos { color: var(--good); font-weight: 590; }
+
+/* ── адаптив ── */
+@media (max-width: 900px) {
+  .kv { grid-template-columns: 1fr; gap: 2px 0; }
+  .kv dd { margin-bottom: 10px; }
+}
+
+/* до 1120px четыре поля в ряд уже не влезают в колонку с меню */
+@media (max-width: 1120px) {
+  .filters .f-row, .filters .f-row.b { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* на телефоне вторая половина фильтров прячется под кнопку */
+.f-toggle { display: none; margin-top: 12px; }
+
+@media (max-width: 640px) {
+  .filters .f-row, .filters .f-row.b { grid-template-columns: 1fr; }
+  .f-toggle { display: inline-flex; }
+  .filters .f-row.b { display: none; }
+  .filters.more-open .f-row.b { display: grid; }
+  .filters .f-row.b { margin-top: 12px; }
+  .radar-count { width: 100%; }
+  .card { padding: 16px; }
+  .auth-wrap { margin: 32px auto; }
+}
+@media (max-width:680px) {
+  [data-page="/skinradar-site/wishlist.html"] .table-wrap { overflow:visible }
+  [data-page="/skinradar-site/wishlist.html"] table, #wishBody { display:block; min-width:0; width:100% }
+  [data-page="/skinradar-site/wishlist.html"] thead { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+  #wishBody tr { display:grid; gap:9px; border-bottom:1px solid var(--line); padding-block:14px }
+  #wishBody td { padding:0; border:none; overflow-wrap:anywhere }
+  #wishBody td:first-child { font-weight:600 }
+  #wishBody td.num { display:flex; justify-content:space-between; gap:8px }
+  #wishBody td.num::before { content:attr(data-label); color:var(--muted) }
+  #wishBody button { height:42px; width:100% }
+}
+
+.sidenav { position:sticky; top:101px; display:grid; gap:4px; padding-top:2px }
+.sidenav a { display:flex; align-items:center; gap:11px; padding:11px 14px; font-weight:530; font-size:14px; color:var(--muted); border-radius:11px; transition:background var(--ease),color var(--ease) }
+.sidenav a:nth-child(4) { margin-top:23px; position:relative }
+.sidenav a:nth-child(4)::before { content:""; position:absolute; inset:-14px 0 auto; border-top:1px solid var(--line) }
+.sidenav a:hover { color:var(--text); background:var(--surface) }
+.sidenav a.active { color:var(--accent); background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent-line) }
+@media(max-width:1099px){
+ .shell { grid-template-columns:minmax(0,1fr); padding-top:26px }
+ .sidenav { display:none }
+}
+@media(max-width:640px){
+ .chip,.tab { min-height:38px }
+ .field input, .field select,form input, form select { font-size:16px; height:44px }
+ .f-toggle { white-space:normal; height:auto; min-height:44px }
+}

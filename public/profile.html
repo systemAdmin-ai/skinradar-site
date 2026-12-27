@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; form-action 'self'; connect-src 'self' https://skinradar-api.notchdeck.workers.dev; img-src 'self' data: https://community.akamai.steamstatic.com/economy/image/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Профиль — SkinRadar</title>
+<meta name="description" content="Личный профиль SkinRadar, тариф и сохранённые предметы.">
+<meta name="theme-color" content="#f4f2eb">
+<meta name="robots" content="noindex">
+<link rel="preload" href="fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/oswald-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=81">
+<link rel="stylesheet" href="ui.css?v=81">
+<link rel="stylesheet" href="account.css?v=81">
+<link rel="icon" href="/skinradar-site/mark.svg?v=81">
+</head>
+<body data-page="/skinradar-site/profile.html">
+
+<header id="topbar"></header>
+
+<div class="shell">
+  <nav id="sidenav" aria-label="Личный раздел и помощь"></nav>
+
+  <main class="page account-page">
+    <div class="page-head">
+      <div>
+        <h1>Профиль</h1>
+        <p>Данные аккаунта и активный тариф</p>
+      </div>
+    </div>
+
+    <p id="accountError" class="note err" role="alert" hidden></p>
+    <div class="account-grid" id="accountSettings" hidden>
+      <div class="account-column">
+        <div class="card protection">
+          <section class="security">
+            <h2><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l7 5q1 1 2 0l7-5"/></svg>Почта для входа</h2>
+            <p class="address" id="kvEmail"></p>
+          </section>
+          <section class="security">
+            <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21S2 15 2 8a5 5 0 0 1 10-2.7A5 5 0 0 1 22 8c0 7-10 13-10 13Z"/></svg>Вишлист</h2>
+            <p class="muted" id="wishSummary"></p>
+            <div class="security-actions">
+              <a class="primary btn-like" href="/skinradar-site/wishlist.html">Открыть вишлист</a>
+              <a class="ghost btn-like" href="/skinradar-site/pricing.html">Сравнить тарифы</a>
+            </div>
+          </section>
+        </div>
+      </div>
+      <div class="account-column">
+        <section class="card account-details">
+          <h2><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4.5 21v-2a6 6 0 0 1 6-6h3a6 6 0 0 1 6 6v2"/></svg>Аккаунт</h2>
+          <dl class="kv">
+            <dt>ID аккаунта</dt><dd id="kvId">—</dd>
+            <dt>Тариф</dt><dd id="kvPlan"><span class="pill free" id="profilePlan">—</span></dd>
+            <dt>Срок Pro</dt><dd id="kvUntil">—</dd>
+          </dl>
+        </section>
+        <section class="card account-session">
+          <h2><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>Сессия</h2>
+          <p class="muted">Вы выйдете из SkinRadar только в этой вкладке.</p>
+          <button class="ghost" id="logoutBtn">Выйти из аккаунта</button>
+        </section>
+      </div>
+    </div>
+  </main>
+</div>
+
+<footer class="foot">
+  <span>SkinRadar · Сравнение цен на скины CS2</span>
+  <a href="/skinradar-site/providers.html">Источники цен</a>
+</footer>
+
+<script src="shell.js?v=81"></script>
+<script src="profile.js?v=81"></script>
+</body>
+</html>

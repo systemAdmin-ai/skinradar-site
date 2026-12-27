@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; form-action 'self'; connect-src 'self' https://skinradar-api.notchdeck.workers.dev; img-src 'self' data: https://community.akamai.steamstatic.com/economy/image/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Источники цен — SkinRadar</title>
+<meta name="description" content="Проверьте доступность площадок в SkinRadar, количество актуальных цен на скины CS2 и время последнего обновления.">
+<meta name="theme-color" content="#f4f2eb">
+<link rel="preload" href="fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/oswald-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=81">
+<link rel="stylesheet" href="ui.css?v=81">
+<link rel="stylesheet" href="providers.css?v=81">
+<link rel="icon" href="/skinradar-site/mark.svg?v=81">
+</head>
+<body data-page="/skinradar-site/providers.html">
+<header id="topbar"></header>
+<div class="shell">
+  <nav id="sidenav" aria-label="Личный раздел и помощь"></nav>
+  <main class="page">
+    <div class="page-head feed-head">
+      <div>
+        <h1>Источники цен</h1>
+        <p id="snapshot" role="status">Проверяем индекс…</p>
+      </div>
+      <button type="button" id="refresh" class="ghost">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v6h-6M4 19v-6h6M4.6 9a8 8 0 0 1 14.8-1L20 11M4 13l.6 3a8 8 0 0 0 14.8-1"/></svg>
+        Обновить статус
+      </button>
+    </div>
+    <section class="feed-sheet card" aria-labelledby="marketplaces">
+      <div class="feed-heading">
+        <h2 id="marketplaces">Площадки в сравнении</h2>
+        <div id="readyCount" hidden></div>
+      </div>
+      <div id="feeds"></div>
+      <p class="feed-info">Время местное. Устаревшие цены скрыты.</p>
+    </section>
+    <section class="feed-notes">
+      <div>
+        <h2>Как читать цены</h2>
+        <p>На каждой площадке берём минимальную цену с учётом износа и качества.</p>
+        <p>Доллары пересчитываем в рубли по курсу <a href="https://www.exchangerate-api.com/" rel="noopener noreferrer" target="_blank">ExchangeRate-API</a>. Укажите комиссию при сравнении.</p>
+        <p>В радаре для каждого предмета есть ссылка на Steam. Цена Steam в расчёт не входит.</p>
+      </div>
+      <a href="/skinradar-site/radar.html" class="primary btn-like">Открыть радар</a>
+    </section>
+  </main>
+</div>
+<script src="market.js?v=81"></script>
+<script src="shell.js?v=81"></script>
+<script src="providers.js?v=81"></script>
+</body>
+</html>

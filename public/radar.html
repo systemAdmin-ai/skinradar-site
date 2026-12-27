@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; form-action 'self'; connect-src 'self' https://skinradar-api.notchdeck.workers.dev; img-src 'self' data: https://community.akamai.steamstatic.com/economy/image/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Радар — поиск и сравнение цен на скины CS2 — SkinRadar</title>
+<meta name="description" content="Ищите скины CS2 по названию, типу, износу и цене. Сравните предложения площадок, проверьте историю цен и задайте порог уведомления.">
+<meta name="theme-color" content="#f4f2eb">
+<link rel="preload" href="fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/oswald-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/onest-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="styles.css?v=81">
+<link rel="stylesheet" href="ui.css?v=81">
+<link rel="stylesheet" href="radar.css?v=81">
+<link rel="icon" href="/skinradar-site/mark.svg?v=81">
+</head>
+<body data-page="/skinradar-site/radar.html">
+<header id="topbar"></header>
+<div class="shell">
+  <nav id="sidenav" aria-label="Личный раздел и помощь"></nav>
+  <main class="page">
+    <div class="page-head market-head">
+      <div>
+        <h1>Радар</h1>
+        <p id="poolNote">Проверяем предложения…</p>
+      </div>
+      <div class="market-tools">
+        <a href="/skinradar-site/providers.html" class="feed-link">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h5l4-9 4 18 3-9h4"/></svg>
+          Источники цен
+        </a>
+        <button class="ghost" id="warm" type="button" title="Запросить последние доступные цены">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 5v6h-6M4 19v-6h6M4.6 9a8 8 0 0 1 14.8-1L20 11M4 13l.6 3a8 8 0 0 0 14.8-1"/></svg>
+          Обновить
+        </button>
+      </div>
+    </div>
+
+    <section class="filters card" aria-label="Поиск и фильтры">
+      <div class="market-search">
+        <label class="query-box">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+          <input id="fq" name="q" type="search" aria-label="Поиск по названию" placeholder="Название скина…" autocomplete="off" spellcheck="false">
+        </label>
+        <button class="primary" type="button" id="apply">Найти</button>
+        <button type="button" class="ghost" id="fToggle" aria-expanded="false" aria-controls="fMore">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 7h3m5 0h10M3 17h10m5 0h3"/><circle cx="8.5" cy="7" r="2.5"/><circle cx="15.5" cy="17" r="2.5"/></svg>
+          Фильтры<span id="filterCount" hidden></span>
+          <svg class="fold-icon" viewBox="0 0 20 20" width="15" height="15" stroke="currentColor" fill="none" stroke-width="2" aria-hidden="true"><path d="m5 8 5 5 5-5"/></svg>
+        </button>
+        <button type="button" id="reset" class="market-plain">Сбросить</button>
+        <button type="button" class="ghost" id="share" aria-label="Скопировать ссылку на поиск" title="Скопировать ссылку на поиск">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="m9 15 6-6m-2.5-2.5 2-2a4.25 4.25 0 0 1 6 6l-4 4a4.25 4.25 0 0 1-6 0m1 3-2 2a4.25 4.25 0 0 1-6-6l4-4a4.25 4.25 0 0 1 6 0"/></svg>
+        </button>
+      </div>
+      <div id="fMore" hidden>
+        <div class="market-fields">
+          <label class="field"><span>Категория</span>
+            <select id="fcat" name="category" autocomplete="off">
+              <option value="">Все категории</option>
+              <option value="weapon">Оружие</option>
+              <option value="knife">Ножи</option>
+              <option value="gloves">Перчатки</option>
+              <option value="sticker">Наклейки</option>
+              <option value="graffiti">Граффити</option>
+              <option value="agent">Агенты</option>
+              <option value="container">Кейсы и капсулы</option>
+              <option value="other">Прочее</option>
+            </select>
+          </label>
+          <label class="field"><span>Оружие</span>
+            <select id="fweapon" name="weapon" autocomplete="off"><option value="">Любое</option></select>
+          </label>
+          <label class="field"><span>Износ</span>
+            <select id="fwear" name="wear" autocomplete="off">
+              <option value="">Любой</option>
+              <option value="FN">Factory New</option>
+              <option value="MW">Minimal Wear</option>
+              <option value="FT">Field-Tested</option>
+              <option value="WW">Well-Worn</option>
+              <option value="BS">Battle-Scarred</option>
+            </select>
+          </label>
+          <div class="field price-range">
+            <span>Цена, ₽</span>
+            <div class="pair">
+              <input id="fmin" name="min" autocomplete="off" aria-describedby="note" type="number" min="0" step="0.01" placeholder="От" inputmode="decimal" aria-label="Цена от">
+              <input id="fmax" name="max" autocomplete="off" aria-describedby="note" type="number" min="0.01" step="0.01" placeholder="До" inputmode="decimal" aria-label="Цена до">
+            </div>
+          </div>
+        </div>
+        <div class="market-options">
+          <div class="field">
+            <span>Качество</span>
+            <div class="chips" id="fquality" role="group" aria-label="Качество">
+              <button type="button" class="chip active" data-q="">Любое</button>
+              <button type="button" class="chip" data-q="plain">Обычное</button>
+              <button type="button" class="chip" data-q="stattrak">StatTrak™</button>
+              <button type="button" class="chip" data-q="souvenir">Souvenir</button>
+            </div>
+          </div>
+          <div class="field">
+            <span>Площадки</span>
+            <div class="chips" id="fprovider" role="group" aria-label="Площадки">
+              <button type="button" class="chip active" data-p="market_csgo">Market.CSGO</button>
+              <button type="button" class="chip active" data-p="waxpeer">Waxpeer</button>
+              <button type="button" class="chip active" data-p="lis_skins">LIS-SKINS</button>
+              <button type="button" class="chip active" data-p="csfloat">CSFloat</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="note" id="note" role="status"></div>
+    </section>
+
+    <section aria-labelledby="marketTitle" class="market-results">
+      <div class="market-title">
+        <h2 id="marketTitle">Предметы</h2>
+        <span class="radar-count" aria-live="polite" aria-atomic="true"><b id="shown">0</b> из <span id="total">0</span></span>
+        <select id="fsort" name="sort" autocomplete="off" aria-label="Сортировка">
+          <option value="price_asc">Сначала дешевле</option>
+          <option value="price_desc">Сначала дороже</option>
+          <option value="saving">По выгоде</option>
+          <option value="spread">По разбросу цен</option>
+          <option value="name">По названию</option>
+        </select>
+      </div>
+      <div class="table-wrap tall" tabindex="0" role="region" aria-label="Результаты поиска">
+        <table id="radarTable">
+          <colgroup><col><col><col><col><col></colgroup>
+          <thead>
+            <tr><th scope="col">Предмет</th><th scope="col" class="num">Мин. цена</th><th scope="col" id="differenceHeading" title="Насколько минимум ниже максимума">Разброс цен</th><th scope="col" class="num">Steam</th><th scope="col" class="num">Площадки</th></tr>
+          </thead>
+          <tbody id="radarBody"><tr><td colspan="5" class="muted">Ищем предложения…</td></tr></tbody>
+        </table>
+      </div>
+      <div class="more-row">
+        <button class="ghost" id="more" hidden type="button">Показать ещё</button>
+        <span class="muted" id="emptyHint"></span>
+      </div>
+      <details class="market-help">
+        <summary>Как сравниваются цены</summary>
+        <p>Разброс показывает, насколько минимум ниже максимума по вашим фильтрам. В режиме «По выгоде» сравниваем две самые низкие цены на разных площадках. Пределы цены в этом режиме относятся к минимуму. Цена Steam в расчёт не входит.</p>
+        <p>Метки на шкале показывают цены площадок. Время местное.</p>
+        <div id="sources"></div>
+        <p id="steamCoverage"></p>
+        <p>Превью загружаются из Steam. Для подбора изображений по названию используется <a href="https://bymykel.com/CSGO-API/" target="_blank" rel="noopener noreferrer">каталог ByMykel</a>.</p>
+        <a href="/skinradar-site/providers.html">Подробнее об источниках</a>
+      </details>
+    </section>
+  </main>
+</div>
+
+<dialog id="offer" aria-labelledby="itemTitle">
+  <div class="offer-heading">
+    <h2 id="itemTitle"></h2>
+    <button type="button" class="ghost" id="closeOffer" aria-label="Закрыть" autofocus>
+      <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg>
+    </button>
+  </div>
+  <div class="offer-layout">
+    <figure class="offer-visual">
+      <div id="offerArt" aria-hidden="true"></div>
+      <figcaption id="offerCaption"></figcaption>
+    </figure>
+    <div class="offer-prices">
+      <p id="offerScope"></p>
+      <div id="quotes"></div>
+      <div class="offer-fee">
+        <label for="fee">Комиссия за пополнение, %</label>
+        <input id="fee" name="fee" autocomplete="off" type="number" step="0.1" min="0" max="100" value="0" inputmode="decimal" aria-describedby="feeCaption">
+        <p id="feeCaption" aria-live="polite"></p>
+      </div>
+    </div>
+    <section id="chart" aria-label="История минимальной цены"></section>
+    <div class="offer-watch">
+      <form id="track">
+        <label class="field"><span>Уведомить при цене до, ₽</span>
+          <input id="threshold" name="max_price" autocomplete="off" type="number" min="1" step="0.01" inputmode="decimal" required aria-describedby="trackNote">
+        </label>
+        <button class="primary" id="saveWish">В вишлист</button>
+      </form>
+      <p id="trackNote" role="status"></p>
+    </div>
+  </div>
+</dialog>
+<footer class="foot">
+  <span>SkinRadar · Поиск скинов CS2</span>
+  <span class="muted">Итоговую цену уточните на площадке.</span>
+</footer>
+<script src="market.js?v=81"></script>
+<script src="shell.js?v=81"></script>
+<script src="radar.js?v=81"></script>
+</body>
+</html>
