@@ -112,3 +112,60 @@ test("Генератор QR работает без DOM и сети, адрес 
   assert(!read("profile.html").includes("otpauth:"));
   assert(!read("security.js").includes("fetch("));
 });
+
+test("Восстановление пароля доступно без сессии и не создаёт её", async () => {
+  const {post,values,calls,queue} = account();
+  const data = {email:"user@example.test", code:"00000000", password:"synthetic example password"};
+  queue.push({json:{ok:true}}, {json:{mfa_required:true}}, {json:{ok:true}});
+  assert.equal((await post("password/forgot", {email:data.email})).ok, true);
+  assert.equal((await post("password/reset", data)).mfa_required, true);
+  assert.equal((await post("password/reset", {...data, factor:"000000"})).ok, true);
+  assert.equal(values.size,0);
+  assert.deepEqual(calls.map(c=>c.path), ["/api/password/forgot","/api/password/reset","/api/password/reset"]);
+  for (const call of calls) {
+    assert.equal(call.method,"POST");
+    assert.equal(call.credentials,"omit");
+    assert.equal(call.redirect,"error");
+    assert.equal(call.referrerPolicy,"no-referrer");
+    assert.equal(call.cache,"no-store");
+    assert.equal(call.headers.Authorization,undefined);
+  }
+  assert.deepEqual(JSON.parse(calls[0].body), {email:data.email});
+  assert.deepEqual(JSON.parse(calls[1].body), data);
+  assert.deepEqual(JSON.parse(calls[2].body), {...data,factor:"000000"});
+});
+
+test("Восстановление не отправляет имеющийся токен и отклоняет неожиданный ответ", async () => {
+  const {post,session,calls,queue} = account();
+  session.save("existing");
+  for (const [method, json, data] of [
+    ["forgot", {mfa_required:true}],
+    ["reset", {ok:true,token:"unexpected"}],
+    ["reset", {ok:true,mfa_required:true}],
+    ["reset", {mfa_required:true}, {factor:"submitted"}],
+    ["reset", {}]
+  ]) {
+    queue.push({json});
+    await assert.rejects(post("password/"+method, data));
+    assert.equal(calls.at(-1).headers.Authorization, undefined);
+    assert.equal(session.read(),"existing");
+  }
+  for (const status of [400,429]) {
+    queue.push({status, json:{error:"Повторите позже."}});
+    await assert.rejects(post("password/reset"),{status});
+    assert.equal(session.read(),"existing");
+  }
+  queue.push({status:400, json:{error:"Укажите другой пароль.", change_password:true}});
+  await assert.rejects(post("password/reset"),{status:400,changePassword:true});
+});
+
+test("Коды и новый пароль не попадают в URL через HTML-формы", () => {
+  const html = read("login.html");
+  assert(html.includes("form-action 'none'"));
+  for (const form of ["forgotForm", "resetForm", "resetFactorForm"]) {
+    const markup = html.split('<form id="' + form + '"')[1].split('</form>')[0];
+    assert.match(markup,/method="post"/);
+    assert(!markup.includes('name='));
+  }
+  assert(!/\b(?:localStorage|sessionStorage|console)\b/.test(read("login.js")));
+});

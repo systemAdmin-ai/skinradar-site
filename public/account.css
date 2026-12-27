@@ -105,8 +105,8 @@ html[data-theme="dark"] .auth-art {
 .auth-scan { color: var(--accent); stroke: currentColor; transform: rotate(32deg); }
 .auth-check { stroke: var(--accent); }
 .auth-key { display: none; }
-.auth-panel:has(#challengeForm:not([hidden])) .auth-key { display: block; }
-.auth-panel:has(#challengeForm:not([hidden])) .auth-check { display: none; }
+.auth-panel:has(:is(#challengeForm,#recovery):not([hidden])) .auth-key { display: block; }
+.auth-panel:has(:is(#challengeForm,#recovery):not([hidden])) .auth-check { display: none; }
 .auth-content { min-width: 0; align-self: center; padding: clamp(32px, 4vw, 56px); }
 .auth-modes {
   display: grid;
@@ -146,6 +146,7 @@ html[data-theme="dark"] .auth-art {
   text-wrap: balance;
 }
 #loginIntro { margin: 0 0 24px; color: var(--muted); text-wrap: pretty; }
+#note:not(:empty) { margin: 0 0 16px; }
 .auth-entry { position: relative; display: block; }
 .auth-entry svg {
   position: absolute;
@@ -158,10 +159,13 @@ html[data-theme="dark"] .auth-art {
 .auth-entry input { padding-left: 46px; }
 .auth-content .wide { display: flex; width: 100%; min-height: 48px; }
 .auth-content form > .primary { margin-top: 24px; }
-#loginCode.otp { min-height: 56px; padding-left: calc(12px + .22em); font-size: 24px; text-align: center; }
-#useBackup { margin-top: 10px; }
-#backToLogin { display: flex; margin: 6px auto 0; padding-inline: 8px; color: var(--muted); background: none; }
-#backToLogin:hover { color: var(--text); }
+:is(#loginCode,#resetFactor).otp { min-height: 56px; padding-left: calc(12px + .22em); font-size: 24px; text-align: center; }
+#useBackup, #resetUseBackup, #resendResetCode { margin-top: 10px; }
+.auth-content .text-btn { display: flex; margin: 6px auto 0; padding-inline: 8px; color: var(--muted); background: none; }
+.auth-content .text-btn:hover { color: var(--text); }
+.auth-content #forgotPassword { color: var(--accent); }
+.auth-content #forgotPassword:hover { text-decoration: underline; text-underline-offset: 3px; }
+#recovery #resendResetCode:disabled { opacity: 1; color: var(--muted); background: transparent; }
 
 /* Общая секция защиты. Панель с кодами получает всю ширину колонки. */
 .account-grid, .account-column {
@@ -301,7 +305,7 @@ html[data-theme="dark"] .auth-art {
   .auth-key { animation: account-open 270ms var(--form-curve); }
   .auth-shield { animation: auth-align 1100ms var(--form-curve) both; }
   .auth-entry svg { transition: color 140ms ease; }
-  #challengeForm, .security-form, .mfa-grid, #recoveryPanel, #curField {
+  #challengeForm, #recovery form, .security-form, .mfa-grid, #recoveryPanel, #curField {
     animation: account-open 280ms var(--form-curve);
   }
   :is(.auth-wrap, .account-page) .note:not(:empty) { animation: account-open 180ms var(--form-curve); }

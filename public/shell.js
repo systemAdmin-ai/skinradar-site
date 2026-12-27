@@ -39,15 +39,17 @@ async function api(path, { method = "GET", data, auth = true } = {}) {
   }
   const signIn = ["/api/login", "/api/register", "/api/mfa/login"];
   const rotate = ["/api/email/verify", "/api/mfa/confirm", "/api/mfa/disable"];
+  const recovery = ["/api/password/forgot", "/api/password/reset"];
   const login = method === "POST" && signIn.includes(path);
+  const recover = method === "POST" && recovery.includes(path);
   const routes = {
     GET: ["/api/health","/api/me","/api/wishlist","/api/alerts"],
-    POST: [...signIn, ...rotate, "/api/email/send", "/api/mfa/setup", "/api/wishlist", "/api/billing/checkout"]
+    POST: [...signIn, ...rotate, ...recovery, "/api/email/send", "/api/mfa/setup", "/api/wishlist", "/api/billing/checkout"]
   };
   if (!routes[method]?.includes(path) && !(method === "DELETE" && /^\/api\/wishlist\/\d+$/.test(path))) {
     throw new Error("Недоступная операция.");
   }
-  const privateRoute = !login && path !== "/api/health";
+  const privateRoute = !login && !recover && path !== "/api/health";
   const token = auth && privateRoute ? workerSession.read() : "";
   if (privateRoute && !token) throw Object.assign(new Error("Войдите в аккаунт."), {status:401});
   const headers = {};
@@ -57,7 +59,8 @@ async function api(path, { method = "GET", data, auth = true } = {}) {
   try {
     res = await fetch(API + path, {
       method, headers, credentials:"omit", mode:"cors", redirect:"error", cache:"no-store",
-      referrerPolicy:"no-referrer", signal:AbortSignal.timeout(path === "/api/email/send" ? 30000 : 12000),
+      referrerPolicy:"no-referrer",
+      signal:AbortSignal.timeout(["/api/email/send","/api/password/forgot"].includes(path) ? 30000 : 12000),
       body:data ? JSON.stringify(data) : undefined
     });
   } catch (cause) {
@@ -66,9 +69,20 @@ async function api(path, { method = "GET", data, auth = true } = {}) {
   const result = await res.json().catch(()=>null);
   if (!res.ok) {
     if (res.status===401 && token && token===workerSession.read()) workerSession.clear();
-    throw Object.assign(new Error(result?.error || "Ошибка сервиса аккаунтов."), {status:res.status});
+    const changePassword = path === "/api/password/reset" && res.status === 400 && result?.change_password === true;
+    throw Object.assign(new Error(result?.error || "Ошибка сервиса аккаунтов."), {status:res.status, changePassword});
   }
   if (!result) throw new Error("Пустой ответ сервиса аккаунтов.");
+  // Восстановление пароля не создаёт сессию даже после второго фактора.
+  if (recover) {
+    if (!result.token && !result.challenge) {
+      if (result.ok === true && !result.mfa_required) return {ok:true};
+      if (path === "/api/password/reset" && result.mfa_required === true && !result.ok && !data?.factor) {
+        return {mfa_required:true};
+      }
+    }
+    throw new Error("Не удалось подтвердить смену пароля. Попробуйте ещё раз.");
+  }
   // Запрос второго фактора не создаёт сессию. Идентификатор шага остаётся в замыкании login.js.
   if (result.mfa_required) {
     if (path !== "/api/login" || !result.challenge || typeof result.challenge !== "string" || result.token) {
