@@ -30,7 +30,7 @@
               <circle class="join-track" r="180" pathLength="100" stroke-width="4" stroke-linecap="round"
                 transform="rotate(-90)"/>
             </svg>
-            <img class="join-case" src="scene/still.png" alt="" width="1450" height="1228" decoding="async">
+            <img class="join-case" src="/skinradar-site/scene/still.png?v=81" alt="" width="1450" height="1228" hidden>
           </div>
         </div>
         <section class="join-content">
@@ -66,6 +66,10 @@
           <p class="join-signin">Уже есть аккаунт? <a href="/skinradar-site/login.html">Войти</a></p>
         </section>
       </div>`;
+    // Не показываем частично загруженный PNG. Анимация стартует с появлением целого кейса.
+    const poster = $(".join-case",modal);
+    if (poster.complete && poster.naturalWidth) poster.hidden = false;
+    else poster.addEventListener("load", () => { poster.hidden = false; }, {once:true});
     return modal;
   }
 

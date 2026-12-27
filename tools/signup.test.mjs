@@ -12,6 +12,8 @@ test("Публичные разделы подключают окно после
     assert.match(html, /src="shell\.js\?[^"]+"[\s\S]*src="signup\.js\?/);
   }
   assert.doesNotMatch(read("login.html"), /src="signup\.js/);
+  const poster = read("index.html").match(/src="[^"]+\/scene\/still\.png[^"]*"/);
+  assert.ok(poster && read("signup.js").includes(poster[0]), "Кейс должен использовать кэш главной страницы");
   assert.match(read("shell.js"), /href="\/skinradar-site\/login\.html\?mode=signup"/);
 });
 
