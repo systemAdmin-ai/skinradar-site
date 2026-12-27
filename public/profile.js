@@ -17,7 +17,9 @@
     : count ? "Сохранено " + count + " из 50. Отслеживание приостановлено."
             : "С Pro можно сохранить до 50 предметов и отслеживать их цены.";
   $("#logoutBtn").addEventListener("click", logout);
+  setupSecurity(u);
   $("#accountSettings").hidden = false;
+  if (location.hash === "#security") $("#security").scrollIntoView({block:"start"});
 })().catch(error => {
   $("#accountError").textContent = error.message;
   $("#accountError").hidden = false;

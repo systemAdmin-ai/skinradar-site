@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; form-action 'self'; connect-src 'self' https://skinradar-api.notchdeck.workers.dev; img-src 'self' data: https://community.akamai.steamstatic.com/economy/image/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; form-action 'none'; connect-src 'self' https://skinradar-api.notchdeck.workers.dev; img-src 'self' data:">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Профиль — SkinRadar</title>
 <meta name="description" content="Личный профиль SkinRadar, тариф и сохранённые предметы.">
@@ -29,7 +29,7 @@
     <div class="page-head">
       <div>
         <h1>Профиль</h1>
-        <p>Данные аккаунта и активный тариф</p>
+        <p>Безопасность, тариф и сохранённые предметы</p>
       </div>
     </div>
 
@@ -37,9 +37,80 @@
     <div class="account-grid" id="accountSettings" hidden>
       <div class="account-column">
         <div class="card protection">
-          <section class="security">
-            <h2><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l7 5q1 1 2 0l7-5"/></svg>Почта для входа</h2>
+          <section class="security" id="security">
+            <div class="security-title">
+              <h2><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l7 5q1 1 2 0l7-5"/></svg>Почта</h2>
+              <span class="pill free" id="emailStatus" tabindex="-1">Проверяем</span>
+            </div>
             <p class="address" id="kvEmail"></p>
+            <div id="emailPanel" hidden>
+              <p class="muted" id="emailHint"></p>
+              <div class="security-actions">
+                <button type="button" class="primary" id="sendEmailCode">Отправить код</button>
+                <button type="button" class="ghost" id="haveEmailCode">У меня есть код</button>
+                <a class="ghost btn-like" id="skipEmail" hidden>Подтвердить позже</a>
+              </div>
+              <p class="fine" id="deliveryHint" role="status"></p>
+              <form id="emailForm" method="post" class="security-form" hidden>
+                <label class="field"><span>Код подтверждения из 8 цифр</span>
+                  <input id="emailCode" type="text" inputmode="numeric" class="otp" autocomplete="one-time-code" aria-describedby="emailNote" placeholder="00000000" required>
+                </label>
+                <button class="primary" type="submit" id="verifyEmail">Подтвердить почту</button>
+                <p class="fine">Код действует 10 минут. После подтверждения сеансы на других устройствах завершатся.</p>
+              </form>
+            </div>
+            <p class="note" role="status" id="emailNote"></p>
+          </section>
+          <section class="security" id="mfaSection">
+            <div class="security-title">
+              <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2.5q4 2.5 8 3v6q0 6-8 10-8-4-8-10v-6q4-.5 8-3Z"/><path d="M8.5 11.5l2.5 2.4 4.7-5"/></svg>Двухфакторный вход</h2>
+              <span class="pill free" id="mfaStatus">Проверяем</span>
+            </div>
+            <p class="muted" id="mfaIntro">После пароля понадобится код из приложения-аутентификатора.</p>
+            <button class="primary" id="startMfa" type="button" hidden>Настроить защиту</button>
+            <button class="ghost" id="startDisable" type="button" hidden>Отключить защиту</button>
+            <form class="security-form" method="post" id="mfaPasswordForm" hidden>
+              <label class="field"><span>Пароль SkinRadar</span>
+                <input type="password" id="mfaPassword" autocomplete="current-password" required>
+              </label>
+              <label class="field" id="disableCodeField" hidden><span>Код из приложения или резервный код</span>
+                <input type="text" id="disableCode" autocomplete="one-time-code" autocapitalize="off" spellcheck="false">
+              </label>
+              <p class="fine" id="disableHint" hidden>После отключения для входа будет достаточно пароля.</p>
+              <div class="security-actions">
+                <button class="primary" type="submit" id="setupMfa">Получить QR-код</button>
+                <button class="ghost danger" type="submit" id="disableMfa" hidden>Подтвердить отключение</button>
+                <button class="ghost" type="button" data-cancel>Отмена</button>
+              </div>
+            </form>
+            <form class="mfa-setup" method="post" id="mfaCodeForm" hidden>
+              <div class="mfa-grid">
+                <img width="220" height="220" id="mfaQr" alt="QR-код для добавления SkinRadar в приложение-аутентификатор">
+                <div>
+                  <h3 id="setupTitle" tabindex="-1">Добавьте SkinRadar</h3>
+                  <p id="qrHint" class="muted">Отсканируйте QR-код в приложении-аутентификаторе или введите ключ вручную. Храните ключ в секрете.</p>
+                  <details id="manualKey">
+                    <summary>Показать ключ для ввода вручную</summary>
+                    <code id="mfaSecret"></code>
+                  </details>
+                  <label class="field"><span>6 цифр из приложения</span>
+                    <input id="setupCode" class="otp" inputmode="numeric" autocomplete="one-time-code" placeholder="000000" required>
+                  </label>
+                  <div class="security-actions">
+                    <button class="primary" type="submit" id="confirmMfa">Включить защиту</button>
+                    <button class="ghost" type="button" data-cancel>Отмена</button>
+                  </div>
+                </div>
+              </div>
+            </form>
+            <div id="recoveryPanel" hidden>
+              <h3 tabindex="-1" id="codesTitle">Сохраните резервные коды</h3>
+              <p class="muted">Сохраните коды в менеджере паролей или запишите на бумаге. Каждый код заменяет код из приложения один раз. После закрытия списка коды исчезнут.</p>
+              <p>Для следующего входа дождитесь нового кода в приложении.</p>
+              <div id="recoveryCodes"></div>
+              <button type="button" class="primary" id="codesSaved">Коды сохранены</button>
+            </div>
+            <p class="note" role="status" id="mfaNote"></p>
           </section>
           <section class="security">
             <h2><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21S2 15 2 8a5 5 0 0 1 10-2.7A5 5 0 0 1 22 8c0 7-10 13-10 13Z"/></svg>Вишлист</h2>
@@ -75,7 +146,9 @@
   <a href="/skinradar-site/providers.html">Источники цен</a>
 </footer>
 
-<script src="shell.js?v=83"></script>
-<script src="profile.js?v=81"></script>
+<script src="shell.js?v=85"></script>
+<script src="qr-encoder.js?v=85"></script>
+<script src="security.js?v=85"></script>
+<script src="profile.js?v=85"></script>
 </body>
 </html>

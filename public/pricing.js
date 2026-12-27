@@ -34,6 +34,13 @@
     }
     badge.textContent = "Пробный";
     badge.hidden = false;
+    if (me?.user?.email_verified === false && me.user.email_delivery === "gmail") {
+      btn.textContent = "Подтвердить почту";
+      hint.textContent = "Подтвердите адрес в профиле, затем вернитесь к подключению Pro.";
+      btn.disabled = false;
+      btn.onclick = () => { location.href = "/skinradar-site/profile.html?next=%2Fpricing#security"; };
+      return;
+    }
     btn.textContent = me ? "Попробовать бесплатно" : "Войти и попробовать";
     hint.textContent = "Пробный доступ один раз на аккаунт. Без карты и списаний.";
     btn.disabled = false;

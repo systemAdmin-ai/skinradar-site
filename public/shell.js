@@ -20,6 +20,7 @@ const workerSession = (() => {
     if (!value || typeof value !== "string") throw new Error("Сервис не подтвердил вход.");
     try { sessionStorage.setItem(name, value); }
     catch { throw new Error("Разрешите хранение данных сайта для входа."); }
+    try { localStorage.removeItem("sr_token"); } catch {}
   }
   function clear() {
     try { sessionStorage.removeItem(name); } catch {}
@@ -36,10 +37,12 @@ async function api(path, { method = "GET", data, auth = true } = {}) {
     workerSession.clear();
     return {ok:true};
   }
-  const login = method === "POST" && ["/api/login","/api/register"].includes(path);
+  const signIn = ["/api/login", "/api/register", "/api/mfa/login"];
+  const rotate = ["/api/email/verify", "/api/mfa/confirm", "/api/mfa/disable"];
+  const login = method === "POST" && signIn.includes(path);
   const routes = {
     GET: ["/api/health","/api/me","/api/wishlist","/api/alerts"],
-    POST: ["/api/login","/api/register","/api/wishlist","/api/billing/checkout"]
+    POST: [...signIn, ...rotate, "/api/email/send", "/api/mfa/setup", "/api/wishlist", "/api/billing/checkout"]
   };
   if (!routes[method]?.includes(path) && !(method === "DELETE" && /^\/api\/wishlist\/\d+$/.test(path))) {
     throw new Error("Недоступная операция.");
@@ -54,7 +57,7 @@ async function api(path, { method = "GET", data, auth = true } = {}) {
   try {
     res = await fetch(API + path, {
       method, headers, credentials:"omit", mode:"cors", redirect:"error", cache:"no-store",
-      referrerPolicy:"no-referrer", signal:AbortSignal.timeout(12000),
+      referrerPolicy:"no-referrer", signal:AbortSignal.timeout(path === "/api/email/send" ? 30000 : 12000),
       body:data ? JSON.stringify(data) : undefined
     });
   } catch (cause) {
@@ -66,7 +69,19 @@ async function api(path, { method = "GET", data, auth = true } = {}) {
     throw Object.assign(new Error(result?.error || "Ошибка сервиса аккаунтов."), {status:res.status});
   }
   if (!result) throw new Error("Пустой ответ сервиса аккаунтов.");
+  // Запрос второго фактора не создаёт сессию. Идентификатор шага остаётся в замыкании login.js.
+  if (result.mfa_required) {
+    if (path !== "/api/login" || !result.challenge || typeof result.challenge !== "string" || result.token) {
+      throw new Error("Не удалось начать подтверждение входа. Попробуйте снова.");
+    }
+    return result;
+  }
   if (login) workerSession.save(result.token);
+  if (method === "POST" && rotate.includes(path)) {
+    // Поздний ответ после выхода не должен открывать старый аккаунт заново.
+    if (workerSession.read() !== token) throw new Error("Сеанс изменился. Обновите страницу.");
+    workerSession.save(result.token);
+  }
   if (path === "/api/health" && result.ok) {
     return {...result, billing_mode:"demo", trial_days:7, telegram_enabled:false};
   }

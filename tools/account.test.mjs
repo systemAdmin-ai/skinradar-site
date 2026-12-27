@@ -1,0 +1,114 @@
+import {readFileSync} from "node:fs";
+import {runInNewContext} from "node:vm";
+import test from "node:test";
+import assert from "node:assert/strict";
+
+const read = file => readFileSync(new URL("../public/" + file, import.meta.url), "utf8");
+
+function account() {
+  const values = new Map(), calls = [], queue = [];
+  const sessionStorage = {
+    getItem: key => values.get(key),
+    setItem: (key, value) => values.set(key, value),
+    removeItem: key => values.delete(key)
+  };
+  const ctx = {
+    URLSearchParams, AbortSignal, sessionStorage,
+    localStorage: {getItem: () => null, removeItem: () => {}},
+    document: {body:{dataset:{}}, querySelector:()=>null, addEventListener() {}},
+    window: {addEventListener() {}},
+    location: {search:""},
+    fetch: async (url, opts) => {
+      const prefix = "https://skinradar-api.notchdeck.workers.dev";
+      assert(url.startsWith(prefix + "/api/"));
+      calls.push({path:url.substring(prefix.length), ...opts});
+      const {status = 200, json} = queue.shift();
+      return {ok:status<300, status, json:async()=>json};
+    }
+  };
+  const {api,workerSession,accountDestination} = runInNewContext(
+    read("shell.js") + "\n({api,workerSession,accountDestination})", ctx);
+  const post = (path, data={}) => api("/api/" + path, {method:"POST", data});
+  return {api, post, session:workerSession, calls, queue, values, location:ctx.location, accountDestination};
+}
+
+test("При входе с 2FA сессию создаёт только второй шаг", async () => {
+  const {api,post,session,calls,queue,values} = account();
+  const challenge = "demo-challenge";
+  queue.push({json:{mfa_required:true, challenge}});
+  const first = await post("login");
+  assert.equal(first.challenge, challenge);
+  assert.equal(values.size, 0);
+  await assert.rejects(api("/api/me"), {status:401});
+  assert.equal(calls.length, 1);
+  queue.push({status:400,json:{error:"Повторите ввод."}}, {json:{token:"demo-session"}});
+  await assert.rejects(post("mfa/login", {challenge,code:"invalid"}), {status:400});
+  assert.equal(values.size, 0);
+  await post("mfa/login", {challenge,code:"fixture"});
+  assert.equal(session.read(), "demo-session");
+  for (const call of calls) {
+    assert.equal(call.headers.Authorization, undefined);
+    assert.equal(call.credentials, "omit");
+    assert.equal(call.cache, "no-store");
+    assert.equal(call.redirect, "error");
+    assert.equal(call.referrerPolicy, "no-referrer");
+    assert(!call.path.includes(challenge));
+  }
+});
+
+test("Неожиданный токен вместе с запросом второго фактора отклоняется", async () => {
+  const {post,values,queue} = account();
+  queue.push({json:{mfa_required:true,challenge:"demo",token:"demo-session"}});
+  await assert.rejects(post("login"));
+  assert.equal(values.size, 0);
+});
+
+test("Подтверждение почты, включение и отключение 2FA заменяют сессию", async () => {
+  const {post,session,calls,queue} = account();
+  session.save("v0");
+  const steps = ["email/send","email/verify","mfa/setup","mfa/confirm","mfa/disable"];
+  for (const [index, path] of steps.entries()) {
+    const rotates = [1,3,4].includes(index);
+    const before = session.read();
+    const after = rotates ? "v"+(index+1) : before;
+    queue.push({json:rotates ? {token:after} : {ok:true}});
+    await post(path);
+    assert.equal(session.read(), after);
+    assert.equal(calls.at(-1).headers.Authorization, "Bearer " + before);
+  }
+  queue.push({status:400,json:{error:"Неверный код."}});
+  await assert.rejects(post("mfa/setup"), {status:400});
+  assert.equal(session.read(), "v5");
+  queue.push({status:401,json:{error:"Войдите снова."}});
+  await assert.rejects(post("email/send"), {status:401});
+  assert.equal(session.read(), "");
+});
+
+test("Ответ после выхода не восстанавливает завершённую сессию", async () => {
+  const {post,session,queue} = account();
+  session.save("old");
+  queue.push({json:{token:"late"}});
+  const pending = post("email/verify");
+  await post("logout");
+  await assert.rejects(pending);
+  assert.equal(session.read(), "");
+});
+
+test("После проверки возврат возможен только на известные страницы SkinRadar", () => {
+  const {location,accountDestination} = account();
+  for (const value of ["//example.test", "https://example.test", "/login", "/profile/../"]) {
+    location.search = "?next=" + encodeURIComponent(value);
+    assert.equal(accountDestination(), "/skinradar-site/cabinet.html");
+  }
+  location.search = "?next=%2Fpricing";
+  assert.equal(accountDestination(), "/skinradar-site/pricing.html");
+});
+
+test("Генератор QR работает без DOM и сети, адрес в разметку не записывается", () => {
+  const matrix = runInNewContext(read("qr-encoder.js") + "\nencodeQrMatrix", {});
+  const image = matrix("otpauth://totp/SkinRadar%3Atest?secret=EXAMPLE&issuer=SkinRadar");
+  assert(image.length>=21 && image.length<=177);
+  assert(image.every(row => row.length === image.length && row.every(v=>typeof v==="boolean")));
+  assert(!read("profile.html").includes("otpauth:"));
+  assert(!read("security.js").includes("fetch("));
+});

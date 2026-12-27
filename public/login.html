@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; form-action 'self'; connect-src 'self' https://skinradar-api.notchdeck.workers.dev; img-src 'self' data: https://community.akamai.steamstatic.com/economy/image/">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; frame-src 'none'; object-src 'none'; form-action 'none'; connect-src 'self' https://skinradar-api.notchdeck.workers.dev; img-src 'self' data:">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Вход и регистрация — SkinRadar</title>
 <meta name="description" content="Войдите в SkinRadar или создайте аккаунт, чтобы сохранять скины CS2 и следить за ценами.">
@@ -100,6 +100,14 @@
         <button class="primary wide" type="submit" id="submitBtn" disabled>Войти</button>
         <p class="fine" id="signupHint" hidden>Создайте пароль из 15–128 символов. Используйте отдельный пароль для SkinRadar.</p>
       </form>
+      <form id="challengeForm" method="post" hidden>
+        <label class="field"><span id="codeLabel">Код из приложения</span>
+          <input id="loginCode" class="otp" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" aria-describedby="loginIntro" required>
+        </label>
+        <button class="primary wide" type="submit" id="confirmLogin">Подтвердить вход</button>
+        <button class="ghost wide" type="button" id="useBackup">Ввести резервный код</button>
+        <button class="text-btn" type="button" id="backToLogin">Назад к паролю</button>
+      </form>
       <noscript>Для входа включите JavaScript в браузере.</noscript>
       <p class="note" id="note" role="status" aria-atomic="true"></p>
     </div>
@@ -111,7 +119,7 @@
   <a href="/skinradar-site/radar.html">Открыть радар без входа</a>
 </footer>
 
-<script src="shell.js?v=83"></script>
-<script src="login.js?v=82"></script>
+<script src="shell.js?v=85"></script>
+<script src="login.js?v=85"></script>
 </body>
 </html>
