@@ -1,0 +1,79 @@
+name: SkinRadar price clock
+run-name: ${{ inputs.due && format('Prices due {0}', inputs.due) || 'Check price clock' }}
+on:
+  workflow_dispatch:
+    inputs:
+      due:
+        description: Leave blank to start or check the timer
+        type: string
+        default: ''
+  schedule:
+    # Recovery only. A late cron event never creates another live timer.
+    - cron: '11,26,41,56 * * * *'
+
+permissions: {}
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main' && !inputs.due && vars.PRICES_PAUSED != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    concurrency: skinradar-clock-check
+    permissions:
+      actions: write
+    steps:
+      - name: Start once or restore a stopped timer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          api="repos/$GITHUB_REPOSITORY/actions/workflows"
+          runs=$(gh api "$api/price-clock.yml/runs?branch=main&event=workflow_dispatch&per_page=30")
+          if jq -e 'any(.workflow_runs[];
+               (.display_title | startswith("Prices due ")) and .status != "completed"
+               and (.created_at | fromdateiso8601) > now - 1800)' <<<"$runs" >/dev/null; then
+            echo "Timer is already active."
+            exit 0
+          fi
+          now=$(date +%s)
+          gh api --method POST "$api/price-clock.yml/dispatches" -f ref=main -f "inputs[due]=$((now + 900))"
+          # Recover fresh data immediately if the last successful release is old.
+          last=$(gh api "$api/pages.yml/runs?branch=main&status=success&per_page=1" --jq '.workflow_runs[0].created_at // "1970-01-01T00:00:00Z"')
+          if (( now - $(date -ud "$last" +%s) >= 900 )); then
+            gh api --method POST "$api/pages.yml/dispatches" -f ref=main
+          fi
+
+  tick:
+    if: github.ref == 'refs/heads/main' && inputs.due != '' && github.run_attempt == 1 && vars.PRICES_PAUSED != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    concurrency: skinradar-clock-tick
+    environment:
+      name: price-interval
+      deployment: false
+    permissions:
+      actions: write
+    steps:
+      - name: Dispatch the next timer and publish current prices
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DUE: ${{ inputs.due }}
+        run: |
+          set -euo pipefail
+          [[ "$DUE" =~ ^[1-9][0-9]{9}$ ]]
+          now=$(date +%s)
+          remaining=$((DUE - now))
+          # Fail closed if the environment's 14-minute protection is missing.
+          # Never replay a backlog of old slots or run a tight dispatch loop.
+          if (( remaining > 120 || remaining < -900 )); then
+            echo "::error::Check the price-interval wait timer and the age of this slot."
+            exit 1
+          fi
+          if (( remaining > 0 )); then sleep "$remaining"; fi
+          now=$(date +%s)
+          next=$((DUE + 900))
+          if (( next - now < 840 )); then next=$((now + 900)); fi
+          api="repos/$GITHUB_REPOSITORY/actions/workflows"
+          echo "Due $(date -ud "@$DUE" -Is). Dispatch $(date -u -Is). Next $(date -ud "@$next" -Is)."
+          gh api --method POST "$api/price-clock.yml/dispatches" -f ref=main -f "inputs[due]=$next"
+          gh api --method POST "$api/pages.yml/dispatches" -f ref=main
