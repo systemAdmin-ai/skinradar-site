@@ -37,10 +37,14 @@ def generate(directory, previous, now=None):
         if path.is_file():
             saved = json.loads(path.read_text()).get("points", {})
         points = {}
+        for name, observations in saved.items():
+            series = {t: v for t, v in observations if t in hours and isfinite(v) and v > 0}
+            if series:
+                points[name] = series
         for name, (hour, price) in items.items():
-            series = {t: v for t, v in saved.get(name, ()) if t in hours and isfinite(v) and v>0}
+            series = points.setdefault(name, {})
             series[hour] = min(price, series.get(hour, price))
-            points[name] = sorted(series.items())
+        points = {name: sorted(series.items()) for name, series in points.items()}
         (result / filename).write_text(json.dumps({"points": points},ensure_ascii=False,separators=(',',':')))
 
 if __name__ == '__main__':
