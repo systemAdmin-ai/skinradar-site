@@ -500,6 +500,17 @@ async function drawHistory(item,live = false) {
   }
 }
 
+const saveWish = $("#saveWish");
+let wishSignedIn;
+function updateWishAction() {
+  saveWish.disabled = wishSignedIn === undefined;
+  saveWish.textContent = wishSignedIn === false ? "Войти" : "В вишлист";
+}
+watchAccount(me => {
+  wishSignedIn = Boolean(me?.user);
+  updateWishAction();
+});
+
 el.body.addEventListener("click", e => {
   if (e.target.closest("[data-retry]")) return load(true,true);
   if (e.target.closest("[data-reset]")) {
@@ -519,14 +530,7 @@ el.body.addEventListener("click", e => {
     : "Фото из каталога. Рисунок и износ лота могут отличаться.";
   describeOffer();
   $("#threshold").value = Math.min(1e7,Math.max(1, +selected.price.toFixed(2)));
-  const item = selected;
-  $("#saveWish").disabled = true;
-  $("#saveWish").textContent = "В вишлист";
-  currentAccount.then(account => {
-    if (item !== selected) return;
-    $("#saveWish").disabled = false;
-    $("#saveWish").textContent = account ? "В вишлист" : "Войти";
-  });
+  updateWishAction();
   $("#trackNote").textContent = "Вишлист сравнивает цены всех площадок радара без учёта комиссии.";
   renderQuotes();
   offer.showModal();
@@ -536,19 +540,25 @@ el.body.addEventListener("click", e => {
 
 $("#track").onsubmit = async e => {
   e.preventDefault();
-  if (!(await currentAccount)) return redirectLogin();
-  const button = $("#saveWish");
+  if (!selected || saveWish.disabled) return;
+  if (!wishSignedIn) return redirectLogin(saveWish);
   const item = selected;
-  button.disabled = true;
+  const account = currentAccount;
+  saveWish.disabled = true;
   try {
     await api("/api/wishlist", {method:"POST", data:{
       item_name:item.item_name, max_price:$("#threshold").valueAsNumber
     }});
-    if (selected === item) $("#trackNote").innerHTML = 'Добавлено. <a href="/skinradar-site/wishlist.html">Открыть вишлист</a>';
+    if (account === currentAccount && selected === item) $("#trackNote").innerHTML = 'Добавлено. <a href="/skinradar-site/wishlist.html">Открыть вишлист</a>';
   } catch (ex) {
+    if (account !== currentAccount) return;
+    if (ex.status === 401) {
+      setCurrentUser(null);
+      if (selected === item) return redirectLogin(saveWish);
+      return;
+    }
     if (selected !== item) return;
-    if (ex.status === 401) { return redirectLogin(); }
-    button.disabled = false;
+    saveWish.disabled = false;
     $("#trackNote").innerHTML = ex.status === 402
       ? 'Отслеживание доступно на <a href="/skinradar-site/pricing.html">тарифе Pro</a>.' : esc(ex.message);
   }

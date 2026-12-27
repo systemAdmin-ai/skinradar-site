@@ -214,7 +214,7 @@ test("Коды и новый пароль не попадают в URL чере�
   const html = read("login.html");
   assert(html.includes("form-action 'none'"));
   for (const form of ["forgotForm", "resetForm", "resetFactorForm"]) {
-    const markup = html.split('<form id="' + form + '"')[1].split('</form>')[0];
+    const markup = read("login.js").split('<form id="' + form + '"')[1].split('</form>')[0];
     assert.match(markup,/method="post"/);
     assert(!markup.includes('name='));
   }

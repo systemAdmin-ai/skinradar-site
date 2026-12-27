@@ -1,6 +1,6 @@
 // Один и тот же сценарий для профиля и приглашения после входа.
 // Запрос письма запускает только кнопка. Смена сессии после проверки остаётся в api().
-function setupEmailVerification({onVerified, onExpired}) {
+function setupEmailVerification({onVerified, onExpired, onBusy = () => {}}) {
   const post = (action, data = {}) => api("/api/email/" + action, {method: "POST", data});
   const send = $("#sendEmailCode");
   const haveCode = $("#haveEmailCode");
@@ -18,6 +18,7 @@ function setupEmailVerification({onVerified, onExpired}) {
   }
   function setBusy(value) {
     busy = value;
+    onBusy(value);
     verify.disabled = haveCode.disabled = value;
     send.disabled = value || Boolean(resendTimer);
     if (skip.tagName === "BUTTON") skip.disabled = value;
@@ -97,8 +98,11 @@ function setupEmailVerification({onVerified, onExpired}) {
     input.removeAttribute("aria-invalid");
     if (feedback.classList.contains("err")) message("");
   });
-  addEventListener("pagehide", () => {
+  function dispose() {
     clearInterval(resendTimer);
     form.reset();
-  });
+    removeEventListener("pagehide", dispose);
+  }
+  addEventListener("pagehide", dispose);
+  return dispose;
 }

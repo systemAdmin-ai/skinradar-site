@@ -288,9 +288,13 @@ function navItem([href,label,icon], active, side=false) {
   const selected = href===active;
   return `<a href="${href}" class="${selected?'active':''}"${selected?' aria-current="page"':''}>${side ? uiGlyph(icon,18) : ""}${label}</a>`;
 }
+let menuListeners;
 function renderTop(active = "", me = null) {
   const host = $("#topbar");
   if (!host) return;
+  menuListeners?.abort();
+  menuListeners = new AbortController();
+  const {signal} = menuListeners;
   const authed = Boolean(me?.user);
   const main = $("main");
   if (main && !main.id) main.id = "content";
@@ -330,19 +334,19 @@ function renderTop(active = "", me = null) {
     toggle.setAttribute("aria-expanded", String(open));
     host.classList.toggle("menu-open", open);
   }
-  matchMedia("(min-width:1100px)").addEventListener("change",()=>showNav(false));
+  matchMedia("(min-width:1100px)").addEventListener("change",()=>showNav(false),{signal});
   toggle.addEventListener("click", () => showNav(!host.classList.contains("menu-open")));
   host.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && host.classList.contains("menu-open")) {
       showNav(false);
       toggle.focus();
     }
-  });
+  },{signal});
   const closeOutside = (event) => {
     if (!host.contains(event.target) && host.classList.contains("menu-open")) showNav(false);
   };
-  document.addEventListener("pointerdown", closeOutside);
-  document.addEventListener("focusin", closeOutside);
+  document.addEventListener("pointerdown", closeOutside, {signal});
+  document.addEventListener("focusin", closeOutside, {signal});
   $("#logout")?.addEventListener("click", logout);
   const who = $("#whoami");
   if (who) who.textContent = me?.user?.email || "";
@@ -365,7 +369,8 @@ async function requireAuth(request = api("/api/me")) {
   }
 }
 
-function redirectLogin() {
+function redirectLogin(trigger) {
+  if (trigger && typeof openLoginDialog === "function" && openLoginDialog(trigger)) return null;
   const section = location.pathname === "/skinradar-site/profile.html" && location.hash === "#security" ? "#security" : "";
   const back = encodeURIComponent(location.pathname + location.search + section);
   location.replace(`/skinradar-site/login.html?next=${back}`);
@@ -393,8 +398,22 @@ function renderSidenav(active = "") {
 }
 
 const initialAccount = api("/api/me");
-const currentAccount = initialAccount.catch(() => null);
-currentAccount.then(me => renderTop(document.body.dataset.page || "", me));
+let currentAccount = initialAccount.catch(() => null);
+const accountListeners = new Set();
+function watchAccount(listener) {
+  accountListeners.add(listener);
+  const pending = currentAccount;
+  pending.then(me => {
+    // Вход мог завершиться раньше первоначальной проверки сессии.
+    if (pending === currentAccount) listener(me);
+  });
+}
+function setCurrentUser(user) {
+  const me = user ? {user} : null;
+  currentAccount = Promise.resolve(me);
+  for (const listener of accountListeners) listener(me);
+}
+watchAccount(me => renderTop(document.body.dataset.page || "", me));
 window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 renderSidenav(document.body.dataset.page || "");
 

@@ -88,7 +88,7 @@
       </div>
       <h1 id="authTitle" tabindex="-1">Вход в SkinRadar</h1>
       <p id="loginIntro">Используйте почту и пароль от SkinRadar. Пароль Steam не нужен.</p>
-      <p class="note" id="note" role="status" aria-atomic="true"></p>
+      <p class="note" id="authNote" role="status" aria-atomic="true"></p>
       <form id="loginForm" method="post" novalidate>
         <label class="field"><span>Email</span>
           <span class="auth-entry">
@@ -106,60 +106,6 @@
         <button class="text-btn" type="button" id="forgotPassword" disabled>Забыли пароль?</button>
         <p class="fine" id="signupHint" hidden>Создайте пароль из 15–128 символов. Используйте отдельный пароль для SkinRadar.</p>
       </form>
-      <form id="challengeForm" method="post" hidden>
-        <label class="field"><span id="codeLabel">Код из приложения</span>
-          <input id="loginCode" class="otp" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" aria-describedby="loginIntro" required>
-        </label>
-        <button class="primary wide" type="submit" id="confirmLogin">Подтвердить вход</button>
-        <button class="ghost wide" type="button" id="useBackup">Ввести резервный код</button>
-        <button class="text-btn" type="button" id="backToLogin">Назад к паролю</button>
-      </form>
-      <section id="emailPrompt" aria-labelledby="authTitle" hidden>
-        <p id="kvEmail" class="prompt-address" dir="auto"></p>
-        <p id="deliveryHint" class="fine" role="status"></p>
-        <form id="emailForm" method="post" hidden>
-          <label class="field"><span>8 цифр из письма</span>
-            <input id="emailCode" class="otp" type="text" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" aria-describedby="emailNote codeLifetime" placeholder="00000000" required>
-          </label>
-          <p class="fine" id="codeLifetime">Код действует 10 минут. После подтверждения потребуется заново войти на других устройствах.</p>
-          <button type="submit" class="primary wide" id="verifyEmail">Подтвердить почту</button>
-        </form>
-        <p class="note" role="status" id="emailNote" aria-atomic="true"></p>
-        <button type="button" class="primary wide" id="sendEmailCode">Отправить код</button>
-        <button type="button" class="ghost wide" id="haveEmailCode">У меня есть код</button>
-        <button type="button" class="text-btn" id="skipEmail">Подтвердить позже</button>
-      </section>
-      <section id="recovery" aria-labelledby="authTitle" hidden>
-        <form id="forgotForm" method="post" novalidate hidden>
-          <label class="field"><span>Почта для входа</span>
-            <input id="forgotEmail" type="email" maxlength="254" autocomplete="email" spellcheck="false" autocapitalize="off" placeholder="you@example.com" required>
-          </label>
-          <button class="primary wide" type="submit" id="sendResetCode">Отправить код</button>
-        </form>
-        <form id="resetForm" method="post" novalidate hidden>
-          <label class="field"><span>8 цифр из письма</span>
-            <input id="resetCode" class="otp" type="text" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" required aria-describedby="loginIntro" placeholder="00000000">
-          </label>
-          <label class="field"><span>Новый пароль</span>
-            <input id="resetPassword" type="password" autocomplete="new-password" placeholder="15–128 символов" required aria-describedby="resetHint">
-          </label>
-          <label class="field"><span>Повторите пароль</span>
-            <input id="resetConfirm" type="password" autocomplete="new-password" required>
-          </label>
-          <p class="fine" id="resetHint">Используйте от 15 до 128 символов. После смены пароля потребуется войти заново на всех устройствах.</p>
-          <button class="primary wide" type="submit" id="submitReset">Изменить пароль</button>
-          <button class="ghost wide" type="button" id="resendResetCode" disabled>Отправить код повторно</button>
-        </form>
-        <form id="resetFactorForm" method="post" novalidate hidden>
-          <label class="field"><span id="resetFactorLabel">Код из приложения</span>
-            <input id="resetFactor" class="otp" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" aria-describedby="loginIntro" required>
-          </label>
-          <button class="primary wide" type="submit" id="confirmReset">Подтвердить смену пароля</button>
-          <button class="ghost wide" type="button" id="resetUseBackup">Ввести резервный код</button>
-          <button class="text-btn" type="button" id="resetBack">Назад к коду из письма</button>
-        </form>
-        <button class="text-btn" type="button" id="cancelReset">Вернуться ко входу</button>
-      </section>
       <noscript>Для входа включите JavaScript в браузере.</noscript>
     </div>
   </div>
@@ -170,9 +116,9 @@
   <a href="/skinradar-site/radar.html">Открыть радар без входа</a>
 </footer>
 
-<script src="shell.js?v=89"></script>
-<script src="auth-motion.js?v=90"></script>
-<script src="email-verification.js?v=87"></script>
-<script src="login.js?v=89"></script>
+<script src="shell.js?v=92"></script>
+<script src="auth-motion.js?v=92"></script>
+<script src="email-verification.js?v=92"></script>
+<script src="login.js?v=92"></script>
 </body>
 </html>

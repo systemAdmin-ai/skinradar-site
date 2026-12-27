@@ -1,5 +1,74 @@
-(() => {
-  const params = new URLSearchParams(location.search);
+// Второй фактор, почта и восстановление одинаковы для окна и прямой ссылки.
+const loginSteps = `
+      <form id="challengeForm" method="post" hidden>
+        <label class="field"><span id="codeLabel">Код из приложения</span>
+          <input id="loginCode" class="otp" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" aria-describedby="loginIntro" required>
+        </label>
+        <button class="primary wide" type="submit" id="confirmLogin">Подтвердить вход</button>
+        <button class="ghost wide" type="button" id="useBackup">Ввести резервный код</button>
+        <button class="text-btn" type="button" id="backToLogin">Назад к паролю</button>
+      </form>
+      <section id="emailPrompt" aria-labelledby="authTitle" hidden>
+        <p id="kvEmail" class="prompt-address" dir="auto"></p>
+        <p id="deliveryHint" class="fine" role="status"></p>
+        <form id="emailForm" method="post" hidden>
+          <label class="field"><span>8 цифр из письма</span>
+            <input id="emailCode" class="otp" type="text" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" aria-describedby="emailNote codeLifetime" placeholder="00000000" required>
+          </label>
+          <p class="fine" id="codeLifetime">Код действует 10 минут. После подтверждения потребуется заново войти на других устройствах.</p>
+          <button type="submit" class="primary wide" id="verifyEmail">Подтвердить почту</button>
+        </form>
+        <p class="note" role="status" id="emailNote" aria-atomic="true"></p>
+        <button type="button" class="primary wide" id="sendEmailCode">Отправить код</button>
+        <button type="button" class="ghost wide" id="haveEmailCode">У меня есть код</button>
+        <button type="button" class="text-btn" id="skipEmail">Подтвердить позже</button>
+      </section>
+      <section id="recovery" aria-labelledby="authTitle" hidden>
+        <form id="forgotForm" method="post" novalidate hidden>
+          <label class="field"><span>Почта для входа</span>
+            <input id="forgotEmail" type="email" maxlength="254" autocomplete="email" spellcheck="false" autocapitalize="off" placeholder="you@example.com" required>
+          </label>
+          <button class="primary wide" type="submit" id="sendResetCode">Отправить код</button>
+        </form>
+        <form id="resetForm" method="post" novalidate hidden>
+          <label class="field"><span>8 цифр из письма</span>
+            <input id="resetCode" class="otp" type="text" inputmode="numeric" autocomplete="one-time-code" spellcheck="false" required aria-describedby="loginIntro" placeholder="00000000">
+          </label>
+          <label class="field"><span>Новый пароль</span>
+            <input id="resetPassword" type="password" autocomplete="new-password" placeholder="15–128 символов" required aria-describedby="resetHint">
+          </label>
+          <label class="field"><span>Повторите пароль</span>
+            <input id="resetConfirm" type="password" autocomplete="new-password" required>
+          </label>
+          <p class="fine" id="resetHint">Используйте от 15 до 128 символов. После смены пароля потребуется войти заново на всех устройствах.</p>
+          <button class="primary wide" type="submit" id="submitReset">Изменить пароль</button>
+          <button class="ghost wide" type="button" id="resendResetCode" disabled>Отправить код повторно</button>
+        </form>
+        <form id="resetFactorForm" method="post" novalidate hidden>
+          <label class="field"><span id="resetFactorLabel">Код из приложения</span>
+            <input id="resetFactor" class="otp" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" aria-describedby="loginIntro" required>
+          </label>
+          <button class="primary wide" type="submit" id="confirmReset">Подтвердить смену пароля</button>
+          <button class="ghost wide" type="button" id="resetUseBackup">Ввести резервный код</button>
+          <button class="text-btn" type="button" id="resetBack">Назад к коду из письма</button>
+        </form>
+        <button class="text-btn" type="button" id="cancelReset">Вернуться ко входу</button>
+      </section>`;
+
+function setupLogin({modal, onBusy = () => {}, onComplete} = {}) {
+  const root = modal || document;
+  const $ = (selector, scope = root) => scope.querySelector(selector);
+  const $$ = (selector, scope = root) => [...scope.querySelectorAll(selector)];
+  const params = new URLSearchParams(modal ? "" : location.search);
+  const tabs = $(modal ? ".join-signin" : "#modeTabs");
+  const feedback = $("#authNote");
+  const note = (message, kind = "err") => {
+    feedback.textContent = message;
+    feedback.className = message ? "note " + kind : "note";
+  };
+  $(".auth-content").insertAdjacentHTML("beforeend", loginSteps);
+  let stopEmail;
+
   const next = accountDestination(params);
   const form = $("#loginForm");
   const second = $("#challengeForm");
@@ -17,7 +86,7 @@
   }
   function invalid(field, text) {
     field.setAttribute("aria-invalid", "true");
-    field.setAttribute("aria-errormessage", "note");
+    field.setAttribute("aria-errormessage", "authNote");
     note(text);
     field.focus();
   }
@@ -29,8 +98,14 @@
     challenge = null;
     second.reset();
     second.hidden = true;
-    form.hidden = $("#modeTabs").hidden = false;
-    $("#modeTabs").dataset.selected = m;
+    form.hidden = tabs.hidden = false;
+    if (modal) {
+      $("#authTitle").textContent = "Вход в SkinRadar";
+      $("#loginIntro").textContent = "Войдите, чтобы открыть свой вишлист и следить за ценами на скины.";
+      clearFeedback();
+      return;
+    }
+    tabs.dataset.selected = m;
     $$("#modeTabs .tab").forEach((t) => t.setAttribute("aria-pressed", t.classList.toggle("active", t.dataset.mode === m)));
     $("#submitBtn").textContent = m === "signup" ? "Создать аккаунт" : "Войти";
     $("#authTitle").textContent = m === "signup" ? "Новый аккаунт" : "Вход в SkinRadar";
@@ -68,26 +143,38 @@
   }
 
   function finishLogin({user}) {
+    const proceed = () => modal ? onComplete() : location.replace(next);
+    if (modal) setCurrentUser(user);
     if (user?.email_verified !== false || user.email_delivery === "disabled") {
-      return location.replace(next);
+      return proceed();
     }
     form.reset();
-    form.hidden = second.hidden = $("#modeTabs").hidden = true;
+    form.hidden = second.hidden = tabs.hidden = true;
     clearFeedback();
     $("#authTitle").textContent = "Подтвердите почту";
     $("#loginIntro").textContent = "Вы вошли в SkinRadar. Подтверждённая почта нужна для восстановления пароля и настройки двухфакторного входа.";
     $("#kvEmail").textContent = user.email;
     $("#emailPrompt").hidden = false;
-    renderTop(document.body.dataset.page, {user});
-    const proceed = () => location.replace(next);
+    if (!modal) renderTop(document.body.dataset.page, {user});
     $("#skipEmail").onclick = proceed;
-    setupEmailVerification({onVerified: proceed, onExpired: () => location.reload()});
+    stopEmail = setupEmailVerification({
+      onBusy,
+      onVerified: verified => {
+        if (modal) setCurrentUser(verified);
+        proceed();
+      },
+      onExpired: () => {
+        if (!modal) return location.reload();
+        setCurrentUser(null);
+        onComplete();
+      }
+    });
     $("#authTitle").focus();
   }
 
   function showChallenge(useBackup) {
     backup = useBackup;
-    form.hidden = $("#modeTabs").hidden = true;
+    form.hidden = tabs.hidden = true;
     second.hidden = false;
     $("#authTitle").textContent = "Подтвердите вход";
     showFactor(input, $("#codeLabel"), $("#useBackup"), backup);
@@ -114,6 +201,7 @@
     }
 
     loginButtons.forEach(b => b.disabled = true);
+    onBusy(true);
     try {
       const signup = mode === "signup";
       const result = signup
@@ -130,6 +218,7 @@
       note(ex.message);
     } finally {
       loginButtons.forEach(b => b.disabled = false);
+      onBusy(false);
     }
   });
 
@@ -141,6 +230,7 @@
     if (!code) return;
     const buttons = $$("button", second);
     buttons.forEach(b => b.disabled = true);
+    onBusy(true);
     try {
       const result = await api("/api/mfa/login", {method:"POST", data:{challenge, code}, auth:false});
       challenge = null;
@@ -150,6 +240,7 @@
     } finally {
       input.value = "";
       buttons.forEach(b => b.disabled = false);
+      onBusy(false);
     }
   });
 
@@ -197,6 +288,7 @@
     const prev = revision;
     clearFeedback();
     busy = true;
+    onBusy(true);
     $$("button", recovery).forEach(button => button.disabled = true);
     try {
       await action(() => prev === revision);
@@ -212,6 +304,7 @@
       else $("#forgotEmail").focus();
     } finally {
       busy = false;
+      onBusy(false);
       $$("button", recovery).forEach(button => button.disabled = false);
       if (prev === revision) tick();
     }
@@ -223,7 +316,7 @@
     clearFeedback();
     $("#forgotEmail").value = form.email.value.trim();
     form.reset();
-    form.hidden = $("#modeTabs").hidden = true;
+    form.hidden = tabs.hidden = true;
     request.hidden = recovery.hidden = false;
     $("#authTitle").textContent = "Восстановление доступа";
     $("#loginIntro").textContent = "Код придёт только на ранее подтверждённую почту. Если у вас ещё есть доступ к аккаунту, заранее подтвердите адрес в профиле SkinRadar.";
@@ -282,7 +375,8 @@
     }
     if (workerSession.read()) {
       workerSession.clear();
-      renderTop(document.body.dataset.page);
+      if (modal) setCurrentUser(null);
+      else renderTop(document.body.dataset.page);
     }
     backToLogin(data.factor
       ? "Пароль изменён. Войдите с новым паролем и следующим кодом из приложения или другим резервным кодом."
@@ -309,10 +403,15 @@
   };
 
   loginButtons.forEach(button => button.disabled = false);
-  addEventListener("pagehide", () => {
+  function dispose() {
+    stopEmail?.();
     eraseRecovery();
     $("#kvEmail").textContent = "";
     challenge = null;
     form.email.value = form.password.value = input.value = "";
-  });
-})();
+  }
+  if (!modal) addEventListener("pagehide", dispose);
+  return dispose;
+}
+
+if (document.querySelector("#loginForm")) setupLogin();

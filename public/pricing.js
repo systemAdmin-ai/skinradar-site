@@ -4,9 +4,11 @@
   const badge = $("#proBadge");
   const next = $("#proNext");
 
-  currentAccount.then(me => {
-    if (me?.user) $("#freeNote").textContent = "Поиск доступен на обоих тарифах.";
-    else $("#freeSignup").hidden = false;
+  let account, ready = false;
+  watchAccount(me => {
+    account = me;
+    $("#freeSignup").hidden = Boolean(me?.user);
+    if (ready) renderOffer(me);
   });
 
   function active(user) {
@@ -24,15 +26,14 @@
     hint.textContent = "Пробный период уже использован. Повторно подключить его нельзя.";
   }
 
-  try {
-    const [me, config] = await Promise.all([currentAccount, api("/api/health")]);
-    if (config.billing_mode !== "demo" || config.trial_days !== 7) {
-      throw new Error("Пробный доступ временно недоступен.");
-    }
-    $("#priceLabel").textContent = "0 ₽";
-    $("#priceTerm").textContent = "на 7 дней";
+  function renderOffer(me) {
+    btn.hidden = false;
+    btn.disabled = false;
+    btn.onclick = null;
+    badge.hidden = true;
+    next.hidden = true;
+    $("#currentFree").hidden = !me?.user || me.user.pro;
     if (me?.user) {
-      $("#currentFree").hidden = me.user.pro;
       if (me.user.pro) return active(me.user);
       if (me.user.plan_until) return expired();
     }
@@ -41,28 +42,30 @@
     if (me?.user?.email_verified === false && me.user.email_delivery === "gmail") {
       btn.textContent = "Подтвердить почту";
       hint.textContent = "Подтвердите адрес в профиле, затем вернитесь к подключению Pro.";
-      btn.disabled = false;
       btn.onclick = () => { location.href = "/skinradar-site/profile.html?next=%2Fpricing#security"; };
       return;
     }
     btn.textContent = me ? "Попробовать бесплатно" : "Войти и попробовать";
     hint.textContent = "Пробный доступ один раз на аккаунт. Без карты и списаний.";
-    btn.disabled = false;
     btn.onclick = async () => {
-      if (!me) { location.href = "/skinradar-site/login.html?next=%2Fpricing"; return; }
+      if (!me) return redirectLogin(btn);
       if (btn.disabled) return;
       btn.disabled = true;
       note("");
       btn.setAttribute("aria-busy","true");
       try {
         await api("/api/billing/checkout", {method:"POST", data:{}});
-        const updated = await requireAuth();
-        if (!updated) return;
+        const updated = await api("/api/me");
+        if (me !== account) return;
         if (!updated.user.pro) throw new Error("Pro пока не активирован. Проверьте статус в кабинете.");
-        active(updated.user);
+        setCurrentUser(updated.user);
         next.focus({preventScroll:true});
       } catch (ex) {
-        if (ex.status === 401) return redirectLogin();
+        if (me !== account) return;
+        if (ex.status === 401) {
+          setCurrentUser(null);
+          return redirectLogin(btn);
+        }
         if (ex.status === 409) return expired();
         note(ex.message);
         btn.disabled = false;
@@ -70,6 +73,17 @@
         btn.removeAttribute("aria-busy");
       }
     };
+  }
+
+  try {
+    const config = await api("/api/health");
+    if (config.billing_mode !== "demo" || config.trial_days !== 7) {
+      throw new Error("Пробный доступ временно недоступен.");
+    }
+    $("#priceLabel").textContent = "0 ₽";
+    $("#priceTerm").textContent = "на 7 дней";
+    ready = true;
+    if (account !== undefined) renderOffer(account);
   } catch (ex) {
     btn.hidden = true;
     hint.textContent = ex.message;

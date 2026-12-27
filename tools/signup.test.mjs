@@ -17,7 +17,7 @@ test("Публичные разделы подключают окно после
   assert.match(read("shell.js"), /href="\/skinradar-site\/login\.html\?mode=signup"/);
 });
 
-test("Перехват кликов оставляет переходы в новой вкладке, внешние ссылки и вход браузеру", () => {
+test("Перехват кликов оставляет переходы в новой вкладке, внешние ссылки и другие страницы браузеру", () => {
   const origin = "https://systemadmin-ai.github.io";
   const signup = origin + "/skinradar-site/login.html?mode=signup";
   let listener;
@@ -46,7 +46,9 @@ test("Перехват кликов оставляет переходы в но�
     assert.equal(intercepted(signup,{[key]:true}),false);
   }
   assert.equal(intercepted(signup,{button:1}),false);
-  assert.equal(intercepted(signup.split("?")[0]),false);
+  assert.equal(intercepted(signup.split("?")[0]),true);
+  assert.equal(intercepted(signup.replace("mode=signup","mode=reset")),false);
+  assert.equal(intercepted(signup.split("?")[0],{metaKey:true}),false);
   assert.equal(intercepted(signup.replace(origin,"https://external.example")),false);
   assert.equal(intercepted(signup.replace("skinradar-site","another-project")),false);
 });
@@ -58,7 +60,7 @@ test("Ссылка создания аккаунта на тарифах дос�
     const nodes = {"#freeSignup":signup,"#freeNote":{},"#buyPro":{},"#proNote":{}};
     await runInNewContext(read("pricing.js"), {
       $: selector => nodes[selector],
-      currentAccount: Promise.resolve(me),
+      currentAccount: Promise.resolve(me), watchAccount: listener => listener(me),
       api:async()=>{throw new Error("Сбой");}
     });
     assert.equal(signup.hidden,!!me);

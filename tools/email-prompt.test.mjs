@@ -9,7 +9,7 @@ const next = "/skinradar-site/wishlist.html";
 
 // Use the login markup, session handling and routing. No browser, timers or network.
 function login({verified = false, delivery = "gmail", mfa = false, search = "?next=/wishlist"} = {}) {
-  const html = read("login.html");
+  const html = read("login.html") + read("login.js");
   const fields = {}, calls = [], redirects = [];
   const querySelectorAll = sel => sel.split(",").map(s => fields[s.trim().slice(1)]).filter(Boolean);
   for (const [tag, name, id] of html.matchAll(/<(\w+)[^<>]*\bid=["']([^"']+)["'][^<>]*>/g)) {
@@ -22,7 +22,7 @@ function login({verified = false, delivery = "gmail", mfa = false, search = "?ne
     };
   }
   Object.assign(fields.loginForm, {email:{value:email.toUpperCase()}, password:{value:"local synthetic password"}});
-  const document = {body:{dataset:{}}, addEventListener() {}, querySelectorAll,
+  const document = {insertAdjacentHTML() {}, body:{dataset:{}}, addEventListener() {}, querySelectorAll,
     querySelector: sel => sel === ".auth-content" ? document : fields[sel.slice(1)]};
   let token = "";
   const ctx = {

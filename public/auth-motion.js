@@ -49,7 +49,7 @@
     if (control.matches("input")) {
       react(root, control.type === "email" ? -16 : 16, 1.8, 460);
     } else {
-      const reverse = control.matches('[data-mode="login"], #signupReveal[aria-pressed="false"], #backToLogin');
+      const reverse = control.matches('[data-mode="login"], .join-reveal[aria-pressed="false"], #backToLogin');
       react(root, reverse ? -36 : 36, 3.8, 620);
       pulse(control, {scale:".91"}, {scale:"1"}, 260);
     }
