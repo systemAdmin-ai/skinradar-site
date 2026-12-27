@@ -63,3 +63,56 @@ test("Ссылка создания аккаунта на тарифах дос�
     assert.equal(nodes["#buyPro"].hidden,true);
   }
 });
+
+test("Обе формы реагируют на повтор кнопки, ввод и отправку с клавиатуры, учитывая уменьшение движения", () => {
+  for (const page of ["index","pricing","providers","radar","login"]) {
+    assert.match(read(page+".html"), /src="auth-motion\.js\?/);
+  }
+  const listeners = {};
+  const motion = {matches:false, addEventListener(_, cb) {this.change = cb;}};
+  class Element {
+    effects = [];
+    animate(frames) {
+      const effect = {frames,cancel(){this.cancelled=true; this.oncancel();}};
+      this.effects.push(effect);
+      return effect;
+    }
+  }
+  runInNewContext(read("auth-motion.js"), {
+    Element, matchMedia:()=>motion, getComputedStyle:()=>({rotate:"10deg",translate:"0 -2%",scale:"1"}),
+    document:{addEventListener(type, cb) {listeners[type] = cb;}}
+  });
+
+  const dial = new Element(), item = new Element(), button = new Element();
+  item.matches = selector => selector === ".join-case";
+  const root = {querySelector:selector => selector.includes(".join-sweep") ? dial : item};
+  button.closest = () => root;
+  button.matches = () => false;
+  const click = () => listeners.click({target:{closest:()=>button}});
+  click();
+  click();
+  for (const node of [dial,item,button]) {
+    assert.equal(node.effects.length,2);
+    assert.ok(node.effects[0].cancelled);
+  }
+  assert.equal(dial.effects[1].frames[0].rotate,"10deg");
+  for (const node of [dial,item,button]) node.effects[1].onfinish();
+
+  const input = {matches:()=>true, closest:()=>root, get value(){throw Error("Анимация не должна читать пароль");}};
+  listeners.input({target:input});
+  listeners.input({target:input});
+  assert.equal(dial.effects.length,3);
+  const form = {closest:()=>root,querySelector:selector => selector.includes("invalid") ? input : button};
+  listeners.submit({target:form});
+  listeners.submit({target:form});
+  assert.equal(dial.effects.length,5);
+  assert.equal(item.effects.length,5);
+
+  motion.matches = true;
+  motion.change();
+  assert.ok(dial.effects.at(-1).cancelled);
+  click();
+  listeners.input({target:input});
+  listeners.submit({target:form});
+  assert.equal(dial.effects.length,5);
+});

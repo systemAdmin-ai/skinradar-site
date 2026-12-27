@@ -38,6 +38,8 @@ html[data-theme=dark] .join-art::before { opacity:.23 }
 .join-dial .join-gridlines { opacity:.44 }
 .join-ticks { opacity:.7 }
 .join-sweep { color:var(--accent); stroke:currentColor; transform:rotate(49deg) }
+#signupDialog:has(input[aria-invalid=true]) .join-sweep { color:var(--bad) }
+#signupReveal[aria-pressed=true] { color:var(--accent); background:var(--surface) }
 .join-track { stroke:var(--accent); stroke-dasharray:100; stroke-dashoffset:100 }
 #signupDialog[data-steps="1"] .join-track { stroke-dashoffset:50 }
 #signupDialog[data-steps="2"] .join-track { stroke-dashoffset:0 }
@@ -116,8 +118,20 @@ html[data-theme=dark] .join-art::before { opacity:.23 }
   #signupDialog[open].leaving { animation:join-exit .17s ease-in both }
   #signupDialog[open].leaving::backdrop { animation:join-veil .17s ease-in reverse both }
   .join-ticks { animation:join-rim 1.15s var(--join-ease) both }
-  .join-sweep { animation:join-scan 1.52s cubic-bezier(.35,.03,.13,1) both }
-  .join-case { animation:join-lift .83s var(--join-ease) both }
+  .join-sweep {
+    animation:join-scan 1.52s cubic-bezier(.35,.03,.13,1) backwards;
+    transition:transform .48s var(--join-ease), color .2s ease;
+  }
+  .join-case {
+    animation:join-lift .83s var(--join-ease) backwards;
+    transition:transform .44s var(--join-ease);
+  }
+  #signupDialog:has(#signupPassword:focus) .join-sweep { transform:rotate(82deg) }
+  #signupDialog:has(#signupReveal[aria-pressed=true]) .join-sweep { transform:rotate(107deg) }
+  #signupDialog:has(#signupReveal[aria-pressed=true]) .join-case { transform:translateY(-1.5%) rotate(-3deg) }
+  #signupDialog:has(.join-submit:focus-visible) .join-sweep { transform:rotate(132deg) }
+  .join-close svg { transition:transform .25s var(--join-ease) }
+  .join-close:is(:hover,:focus-visible) svg { transform:rotate(90deg) }
   .join-track { transition:stroke-dashoffset .65s var(--join-ease) }
   .join-requirement svg { transition:stroke-dashoffset .3s ease }
   .join-submit svg { transition:transform .22s var(--join-ease) }
@@ -128,11 +142,15 @@ html[data-theme=dark] .join-art::before { opacity:.23 }
     border-radius:50%; animation:join-busy .85s linear infinite;
   }
 }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  #signupDialog:has(.join-submit:hover:enabled) .join-sweep { transform:rotate(132deg) }
+  #signupDialog:has(.join-submit:hover:enabled) .join-case { transform:translateY(-3%) rotate(2deg) }
+}
 @keyframes join-open { from { opacity:0; transform:translateY(17px) scale(.972) } to { opacity:1; transform:none } }
 @keyframes join-exit { to { opacity:0; transform:translateY(7px) scale(.99) } }
 @keyframes join-veil { from { opacity:0 } to { opacity:1 } }
 @keyframes join-rim { from { transform:rotate(-67deg) } to { transform:rotate(0) } }
-@keyframes join-scan { from { transform:rotate(-221deg) } to { transform:rotate(49deg) } }
+@keyframes join-scan { from { transform:rotate(-221deg) } }
 @keyframes join-lift {
   from { opacity:0; transform:translateY(12%) rotate(-9deg) }
   65% { opacity:1; transform:translateY(-1.6%) rotate(1deg) }

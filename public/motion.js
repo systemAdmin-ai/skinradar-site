@@ -76,6 +76,12 @@
     frame=0;
     if(reduced.matches) { sync(); return; }
     if(document.hidden) return;
+    // Под размытым фоном регистрации нет смысла перерисовывать всю сцену WebGL.
+    const signup = document.getElementById("signupDialog");
+    if (signup?.open) {
+      signup.addEventListener("close", wake, {once:true});
+      return;
+    }
     // Во время покоя сокращаем число отрисовок на экранах с высокой частотой.
     if(now>activeUntil && now-last<30 && visible) { wake(); return; }
     const dt=Math.max(.001,Math.min((now-last)*.001,.055));
@@ -163,7 +169,7 @@
   });
   canvas.addEventListener("webglcontextrestored",()=>{ delete canvas.dataset.lost; syncStage(); });
   addEventListener("pointermove",e=>{
-    if(e.pointerType==="touch" || reduced.matches) return;
+    if(e.pointerType==="touch" || reduced.matches || document.getElementById("signupDialog")?.open) return;
     activeUntil=performance.now()+650;
     targetX=clamp(e.clientX/width)*2-1;
     targetY=clamp(e.clientY/height)*2-1;

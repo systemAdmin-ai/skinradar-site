@@ -314,7 +314,12 @@ html[data-theme="dark"] .auth-art {
 }
 @media (prefers-reduced-motion: no-preference) {
   .auth-modes::before { transition: transform 330ms var(--form-curve); }
-  .auth-scan { animation: auth-lock 1.35s cubic-bezier(.36,.14,.21,1) both; }
+  .auth-scan {
+    animation: auth-lock 1.35s cubic-bezier(.36,.14,.21,1) backwards;
+    transition: transform .48s var(--form-curve), color .2s ease;
+  }
+  .auth-panel:has(#modeTabs[data-selected="signup"]:not([hidden])) .auth-scan { transform: rotate(86deg); }
+  .auth-panel:has(input[aria-invalid="true"]) .auth-scan { color: var(--bad); }
   .auth-check { stroke-dasharray: 1; animation: auth-draw 550ms 480ms var(--form-curve) both; }
   .auth-key, .auth-envelope { animation: account-open 270ms var(--form-curve); }
   .auth-shield { animation: auth-align 1100ms var(--form-curve) both; }
@@ -332,7 +337,7 @@ html[data-theme="dark"] .auth-art {
     animation: account-wait .8s linear infinite;
   }
 }
-@keyframes auth-lock { from { transform: rotate(-4deg); } to { transform: rotate(32deg); } }
+@keyframes auth-lock { from { transform: rotate(-4deg); } }
 @keyframes auth-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes auth-align { from { transform: rotate(12deg); } to { transform: rotate(0deg); } }
 @keyframes account-open { from { opacity: .35; transform: translateY(4px); } to { opacity: 1; transform: none; } }
