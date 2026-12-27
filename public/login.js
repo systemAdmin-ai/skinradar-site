@@ -1,15 +1,10 @@
 (() => {
   const params = new URLSearchParams(location.search);
-  const next = accountDestination();
+  const next = accountDestination(params);
   const form = $("#loginForm");
   const second = $("#challengeForm");
   const input = $("#loginCode");
   const loginButtons = $$("#modeTabs button, #submitBtn, #forgotPassword");
-  const validEmail = email => email.length <= 254 && /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email);
-  const validPassword = password => {
-    const length = Array.from(password.normalize()).length;
-    return length >= 15 && length <= 128;
-  };
   let challenge = null;
   let backup = false;
   let mode = params.get("mode") === "signup" ? "signup" : "login";
@@ -120,18 +115,15 @@
 
     loginButtons.forEach(b => b.disabled = true);
     try {
-      const result = await api(mode === "signup" ? "/api/register" : "/api/login", {
-        method: "POST",
-        data: { email, password }, auth: false,
-      });
+      const signup = mode === "signup";
+      const result = signup
+        ? await registerAccount(email, password)
+        : await api("/api/login", {method:"POST", data:{email, password}, auth:false});
       form.password.value = "";
+      if (signup) return location.replace(signupDestination(result, params));
       if (result.mfa_required) {
         challenge = result.challenge;
         return showChallenge(false);
-      }
-      if (mode === "signup" && result.user?.email_verified === false) {
-        const back = params.has("next") ? "?next=" + encodeURIComponent(next) : "";
-        return location.replace("/skinradar-site/profile.html" + back + "#security");
       }
       finishLogin(result);
     } catch (ex) {

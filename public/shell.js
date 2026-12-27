@@ -398,9 +398,26 @@ currentAccount.then(me => renderTop(document.body.dataset.page || "", me));
 window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 renderSidenav(document.body.dataset.page || "");
 
+const validEmail = email => email.length <= 254 && /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email);
+const validPassword = password => {
+  const length = Array.from(password.normalize()).length;
+  return length >= 15 && length <= 128;
+};
+
+function registerAccount(email, password) {
+  return api("/api/register", {method:"POST", data:{email, password}, auth:false});
+}
+
 // Разрешаем возвращение только к известным страницам этого проекта.
-function accountDestination() {
-  const next = new URLSearchParams(location.search).get("next") || "";
+function accountDestination(params = new URLSearchParams(location.search)) {
+  const next = params.get("next") || "";
   const match = /^\/(?:skinradar-site\/)?(radar|profile|pricing|wishlist|cabinet)(?:\.html)?([?#].*)?$/.exec(next);
   return match ? "/skinradar-site/"+match[1]+".html"+(match[2]||"") : "/skinradar-site/cabinet.html";
+}
+
+function signupDestination(result, params = new URLSearchParams()) {
+  const next = accountDestination(params);
+  if (result.user?.email_verified !== false) return next;
+  const back = params.has("next") ? "?next=" + encodeURIComponent(next) : "";
+  return "/skinradar-site/profile.html" + back + "#security";
 }

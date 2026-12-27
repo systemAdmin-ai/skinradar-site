@@ -26,11 +26,62 @@ function account() {
       return {ok:status<300, status, json:async()=>json};
     }
   };
-  const {api,workerSession,accountDestination} = runInNewContext(
-    read("shell.js") + "\n({api,workerSession,accountDestination})", ctx);
-  const post = (path, data={}) => api("/api/" + path, {method:"POST", data});
-  return {api, post, session:workerSession, calls, queue, values, location:ctx.location, accountDestination};
+  const shell = runInNewContext(read("shell.js") +
+    "\n({api,session:workerSession,accountDestination,validEmail,validPassword,registerAccount,signupDestination})", ctx);
+  const post = (path, data={}) => shell.api("/api/" + path, {method:"POST", data});
+  return {...shell, post, calls, queue, values, location:ctx.location};
 }
+
+test("Обе формы регистрации проверяют адрес и длину пароля после нормализации Unicode", () => {
+  const {validEmail, validPassword} = account();
+  assert(validEmail("mail+test@example.test"));
+  for (const address of ["", "mail@@example.test", "mail @example.test", "a".repeat(250)+"@foo.com"])
+    assert(!validEmail(address));
+  assert(!validPassword("😀".repeat(14)));
+  assert(validPassword("😀".repeat(15)));
+  assert(!validPassword("e\u0301".repeat(14)));
+  assert(validPassword("e\u0301".repeat(128)));
+  assert(!validPassword("x".repeat(129)));
+});
+
+test("Регистрация отправляет данные в Worker без прежней сессии и принимает только успешный вход", async () => {
+  const {session, registerAccount, calls, queue} = account();
+  const email = "test@example.test", password = "local synthetic password";
+  session.save("old");
+  queue.push({json:{mfa_required:true, token:"bad", challenge:"unexpected"}});
+  await assert.rejects(registerAccount(email, password));
+  assert.equal(session.read(), "old");
+  queue.push({json:{token:"new", user:{email_verified:false}}});
+  const result = await registerAccount(email, password);
+  assert.equal(result.user.email_verified, false);
+  assert.equal(session.read(), "new");
+  for (const req of calls) {
+    assert.equal(req.path, "/api/register");
+    assert.equal(req.method, "POST");
+    assert.equal(req.headers.Authorization, undefined);
+    assert.equal(req.redirect, "error");
+    assert.deepEqual(JSON.parse(req.body), {email, password});
+  }
+});
+
+test("Регистрация сохраняет только разрешённый next из ссылки, без наследования запроса текущей страницы", () => {
+  const {signupDestination, location} = account();
+  const unverified = {user:{email_verified:false}}, verified = {user:{email_verified:true}};
+  location.search = "?next=/wishlist";
+  assert.equal(signupDestination(unverified), "/skinradar-site/profile.html#security");
+  assert.equal(signupDestination(verified), "/skinradar-site/cabinet.html");
+  for (const [next, expected] of [
+    ["/pricing", "/skinradar-site/pricing.html"],
+    ["/radar?q=AK%20Redline&min=500", "/skinradar-site/radar.html?q=AK%20Redline&min=500"],
+    ["//example.test", "/skinradar-site/cabinet.html"],
+    ["https://example.test", "/skinradar-site/cabinet.html"]
+  ]) {
+    const params = new URLSearchParams({mode:"signup", next});
+    assert.equal(signupDestination(verified, params), expected);
+    assert.equal(signupDestination(unverified, params),
+      "/skinradar-site/profile.html?next=" + encodeURIComponent(expected) + "#security");
+  }
+});
 
 test("При входе с 2FA сессию создаёт только второй шаг", async () => {
   const {api,post,session,calls,queue,values} = account();

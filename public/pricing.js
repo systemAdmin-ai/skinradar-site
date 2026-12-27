@@ -4,6 +4,11 @@
   const badge = $("#proBadge");
   const next = $("#proNext");
 
+  currentAccount.then(me => {
+    if (me?.user) $("#freeNote").textContent = "Поиск доступен на обоих тарифах.";
+    else $("#freeSignup").hidden = false;
+  });
+
   function active(user) {
     btn.hidden = true;
     $("#currentFree").hidden = true;
@@ -28,7 +33,6 @@
     $("#priceTerm").textContent = "на 7 дней";
     if (me?.user) {
       $("#currentFree").hidden = me.user.pro;
-      $("#freeNote").textContent = "Поиск доступен на обоих тарифах.";
       if (me.user.pro) return active(me.user);
       if (me.user.plan_until) return expired();
     }
