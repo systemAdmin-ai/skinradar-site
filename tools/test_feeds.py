@@ -70,6 +70,8 @@ class Snapshots(unittest.TestCase):
         market, deals, rates = self.run_job("first")
         self.assertEqual(rates["usd_rub"], 80)
         self.assertEqual(market["version"], 1)
+        self.assertEqual(market["revision"], NOW)
+        self.assertEqual(deals["revision"], market["revision"])
         self.assertEqual(market["sources"], deals["sources"])
         self.assertEqual([x["provider"] for x in deals["sources"]], list(feeds.PROVIDERS))
         self.assertEqual([x["ttl_seconds"] for x in deals["sources"]], [7200,7200,43200,7200])
@@ -89,6 +91,7 @@ class Snapshots(unittest.TestCase):
         self.now += 800
         del self.responses["waxpeer"]
         second, _, _ = self.run_job("second", "first")
+        self.assertEqual(second["revision"], NOW + 800)
         self.assertEqual(first["sources"][1], second["sources"][1])
         self.assertEqual(first["rows"], second["rows"])
         self.assertEqual(self.calls.count("lis_skins"), 1)

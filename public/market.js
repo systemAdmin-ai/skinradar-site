@@ -10,15 +10,20 @@ globalThis.marketApi = (() => {
   const cmp = (a,b) => a < b ? -1 : a > b ? 1 : 0;
   const round = (n,scale) => Math.round(n*scale) / scale;
 
-  function read(file) {
-    // Малый файл главной перепроверяем при каждом обновлении. Набор радара
-    // переиспользуем при вводе фильтров, а срок цен проверяем при каждом запросе.
-    const now = Date.now();
+  const minute = () => Math.floor(Date.now()/60000);
+  const revision = data => data?.revision || 0;
+  let latest, delivered, catalogVersion, retry = false;
+
+  function read(file, version = 0, force = false) {
+    // У Pages постоянные имена файлов. Минутный ключ меняет адрес сводки,
+    // большой каталог и графики в памяти живут до смены ревизии.
+    const key = version ? "v="+version : "m="+minute();
     const cached = caches.get(file);
-    if (cached && now < cached.until) return cached.promise;
-    const entry = {until:Infinity};
-    entry.promise = fetch("./data/"+file+".json", {
-      mode:"same-origin", credentials:"omit", cache:"no-cache", redirect:"error",
+    if (!force && cached?.key === key) return cached.promise;
+    const entry = {key};
+    const query = key + (version ? "&m="+minute() : "") + (force ? "&r="+Date.now() : "");
+    entry.promise = fetch("./data/"+file+".json?"+query, {
+      mode:"same-origin", credentials:"omit", cache:"no-store", redirect:"error",
       referrerPolicy:"no-referrer", signal:AbortSignal.timeout(20000)
     }).then(async response => {
       if (!response.ok) throw new Error();
@@ -27,16 +32,61 @@ globalThis.marketApi = (() => {
         ? data?.points && typeof data.points === "object" && !Array.isArray(data.points)
         : Array.isArray(data?.sources) && (file === "market"
             ? data.version === 1 && Array.isArray(data.rows) : Array.isArray(data.deals));
-      if (!valid) throw new Error();
-      entry.until = Date.now() + (file === "deals" ? 0 : 60000);
+      if (!valid || (data.revision != null && (!Number.isSafeInteger(data.revision)
+          || data.revision <= 0 || data.revision > 8640000000000))) throw new Error();
+      // CDN может в течение одного обновления отдать файлы разных выпусков.
+      if (file !== "deals" && revision(data) !== version) throw new Error();
       return data;
     }).catch(() => {
-      caches.delete(file);
+      if (caches.get(file) === entry) caches.delete(file);
       throw new Error("Не удалось загрузить данные. Попробуйте обновить страницу.");
     });
     caches.set(file,entry);
     return entry.promise;
   }
+
+  async function bulletin(force = false) {
+    try {
+      const data = await read("deals",0,force);
+      if (!latest || revision(data) >= revision(latest)) latest = data;
+    } catch (error) {
+      // При сбое всё равно пересчитываем срок действия сохранённых цен.
+      if (!latest || force) throw error;
+    }
+    return latest;
+  }
+
+  // До появления revision используем времена и состояние всех площадок.
+  function signature(data,sources) {
+    return JSON.stringify([revision(data),sources.map(s=>[s.updated_at,s.status,s.items])]);
+  }
+
+  globalThis.watchMarket = listener => {
+    let running = false, stopped = false;
+    async function check() {
+      if (running || stopped || document.hidden) return;
+      running = true;
+      try {
+        const data = await bulletin();
+        const next = signature(data,sourcesOf(data,Date.now()));
+        if (stopped || document.hidden || (!retry && delivered === next)) return;
+        retry = false;
+        if (await listener() === false) retry = true;
+        else if (!retry) delivered = next;
+      } catch {
+        retry = true;
+      } finally { running = false; }
+    }
+    const interval = setInterval(check,60000);
+    document.addEventListener("visibilitychange",check);
+    globalThis.addEventListener("online",check);
+    return () => {
+      stopped = true;
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange",check);
+      globalThis.removeEventListener("online",check);
+    };
+  };
 
   function timestamp(value) {
     if (typeof value !== "string" || !/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d/.test(value)) return NaN;
@@ -124,7 +174,7 @@ globalThis.marketApi = (() => {
     return {...summary(sources,count),deals:rows.sort(bySaving).slice(0,limit),with_steam:0};
   }
 
-  function radar(data,sources,params) {
+  function radar(data,sources,params,snapshot) {
     const get = key => (params.get(key) || "").trim();
     const exact = get("exact") === "1";
     const q = exact ? get("q") : get("q").slice(0,80);
@@ -138,7 +188,10 @@ globalThis.marketApi = (() => {
     const max = validPrice(Number(get("max"))) ? Number(get("max")) : null;
     const inRange = value => value >= min && (max === null || value <= max);
     const limit = int(get("limit"),50,1,200);
-    const offset = int(get("offset"),0,0,Number.MAX_SAFE_INTEGER);
+    const requested = int(get("offset"),0,0,Number.MAX_SAFE_INTEGER);
+    // У обновившегося списка другие позиции. Возвращаем весь видимый диапазон,
+    // иначе при нажатии «Показать ещё» появятся повторы и пропуски.
+    const offset = params.has("if_snapshot") && get("if_snapshot") !== snapshot ? 0 : requested;
     const sort = ["name","price_desc","spread","saving"].includes(get("sort")) ? get("sort") : "price_asc";
     const saving = sort === "saving";
     const available = sources.flatMap((s,i) => s.items ? [i] : []);
@@ -195,13 +248,16 @@ globalThis.marketApi = (() => {
       spread:(a,b) => b.rawSpread-a.rawSpread || a.price-b.price || cmp(a.item_name,b.item_name)};
     matches.sort(ordering[sort]);
     // Не создаём десятки тысяч URL и карточек, когда видна лишь одна страница.
-    const items = matches.slice(offset,offset+limit).map(({row,indices,rawSpread,...item}) => {
+    function materialize({row,indices,rawSpread,...item}) {
       const [name,gun,condition,kind,cat,image,prices] = row;
       const quotes = indices.map(i => ({provider:markets[i],price:prices[i],
         url:listing(markets[i],name),updated_at:sources[i].updated_at}));
       return {...item,...quotes[0],weapon:gun,wear:condition,quality:kind,category:cat,
         image_id:image,spread:round(rawSpread,10),providers:quotes,steam:null};
-    });
+    }
+    const items = matches.slice(offset,requested+limit).map(materialize);
+    const name = get("dialog");
+    const open = name && matches.find(item => item.item_name === name);
     const facets = {};
     for (const [dim,values] of Object.entries(counts)) {
       facets[dim] = Array.from(values,([key,n]) => ({key,n}))
@@ -210,16 +266,17 @@ globalThis.marketApi = (() => {
     facets.weapon = facets.weapon.slice(0,120);
     const providers = sources.filter(s => s.items).sort((a,b) => b.items-a.items);
     return {...summary(sources,pool),items,total:matches.length,limit,offset,facets,
+      dialog:open ? materialize(open) : null,
       providers,providers_count:providers.length,steam_queue:0,
       filters:{q,...(exact ? {exact:true} : {}),category,weapon,wear,quality,provider,min,max,sort}};
   }
 
-  async function history(params) {
+  async function history(params,version,force) {
     const name = (params.get("item_name") || "").trim();
     if (!name || name.length > 256) throw new Error("Укажите название предмета.");
     // Такой же выбор файла у генератора. Символы вне BMP считаются один раз.
     const bucket = [...name].reduce((n,c) => n+c.codePointAt(0),0) % 64;
-    const {points} = await read("history/"+String(bucket).padStart(2,"0"));
+    const {points} = await read("history/"+String(bucket).padStart(2,"0"),version,force);
     const rows = Object.hasOwn(points,name) ? points[name] : [];
     const now = Date.now(), prices = new Map();
     for (const point of Array.isArray(rows) ? rows : []) {
@@ -237,13 +294,33 @@ globalThis.marketApi = (() => {
   return async function marketApi(path) {
     const [route,query] = path.split("?",2);
     const params = new URLSearchParams(query);
-    if (route === "/api/history") return history(params);
-    if (!["/api/radar","/api/deals","/api/providers"].includes(route)) throw new Error("Неизвестный запрос.");
-    if (route === "/api/radar" && params.get("refresh")==="1") caches.delete("market");
-    const data = await read(route === "/api/radar" ? "market" : "deals");
-    const now = Date.now(), sources = sourcesOf(data,now);
-    if (route === "/api/providers") return {sources,checked_at:new Date(now).toISOString(),
-      scanner_enabled:sources.some(s => s.items),steam:{items:0,updated_at:null},steam_enabled:false};
-    return route === "/api/radar" ? radar(data,sources,params) : deals(data,sources,params,now);
+    if (!["/api/radar","/api/deals","/api/providers","/api/history"].includes(route)) throw new Error("Неизвестный запрос.");
+    const force = params.get("refresh") === "1";
+    try {
+      // Открытая карточка показывает график той же версии, что и её цены.
+      if (route === "/api/history" && !force && catalogVersion != null
+          && params.get("revision") === String(catalogVersion)) {
+        return await history(params,catalogVersion,false);
+      }
+      const feed = await bulletin(force);
+      const version = revision(feed);
+      if (route === "/api/history") return await history(params,version,force);
+      const data = route === "/api/radar" ? await read("market",version,force) : feed;
+      if (route === "/api/radar" && (force || catalogVersion !== version)) {
+        catalogVersion = version;
+        for (const key of caches.keys()) if (key.startsWith("history/")) caches.delete(key);
+      }
+      const now = Date.now(), sources = sourcesOf(data,now);
+      const snapshot = signature(data,sources);
+      const checked_at = version ? new Date(version*1000).toISOString() : feed.updated_at || null;
+      const result = route === "/api/providers" ? {sources,scanner_enabled:sources.some(s => s.items),
+        steam:{items:0,updated_at:null},steam_enabled:false} :
+        route === "/api/radar" ? radar(data,sources,params,snapshot) : deals(data,sources,params,now);
+      delivered = snapshot;
+      return {...result,checked_at,snapshot,revision:version};
+    } catch (error) {
+      retry = true;
+      throw error;
+    }
   };
 })();

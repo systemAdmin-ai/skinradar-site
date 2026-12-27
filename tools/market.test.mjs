@@ -27,11 +27,20 @@ function fixture(rows=[make(ak,[500,800,900,1200])],offers=[deal(ak,500,800)]) {
     "./data/deals.json":{deals:offers,pool:rows.length,sources,updated_at:at(60)},
     "./data/market.json":{version:1,rows,sources,updated_at:at(60)}
   };
+  const events = {};
+  const handlers = {
+    addEventListener(name,fn){events[name]=fn;},
+    removeEventListener(name){delete events[name];}
+  };
   const ctx = {
+    ...handlers, document:{...handlers,hidden:false}, events,
+    setInterval(fn,ms){assert.equal(ms,60000);events.tick=fn;return 7;},
+    clearInterval(id){assert.equal(id,7);delete events.tick;},
     Date:class extends Date { static now(){return ctx.time;} },
     time:now,URLSearchParams,AbortSignal,
-    async fetch(path,options){
-      ctx.calls.push([path,options]);
+    async fetch(url,options){
+      const [path] = url.split("?");
+      ctx.calls.push([path,options,url]);
       return {ok:path in snapshots,json:async()=>structuredClone(snapshots[path])};
     },
     calls:[],sources,snapshots
@@ -54,6 +63,9 @@ test("главная и источники запрашивают только �
   assert.equal(init.referrerPolicy,"no-referrer");
   assert.equal(init.mode,"same-origin");
   assert.equal(init.redirect,"error");
+  assert.equal(init.cache,"no-store");
+  assert.equal(f.calls[0][2],"./data/deals.json?m="+Math.floor(now/60000));
+  assert.equal(providers.checked_at,at(60));
   assert.equal(providers.sources.length,4);
   const [chosen] = result.deals;
   assert.equal(chosen.saving_pct,37.5);
@@ -108,8 +120,7 @@ test("поиск, точный вариант, фильтры, фасеты и �
   assert.equal((await f.query("sort=spread")).items[0].item_name,awp);
   assert.equal((await f.query("sort=name")).items[0].item_name,ak);
   assert.equal((await f.query("sort=price_asc")).items[0].price,600);
-  assert.equal(f.calls.length,1);
-  assert.equal(f.calls[0][0],"./data/market.json");
+  assert.deepEqual(f.calls.map(c=>c[0]),["./data/deals.json","./data/market.json"]);
 });
 
 test("срок актуальности пересчитывается даже из памяти, LIS остаётся дольше", async()=>{
@@ -120,7 +131,7 @@ test("срок актуальности пересчитывается даже 
   assert.equal((await f.query("")).items[0].providers.length,3);
   f.time += 2000;
   assert.equal((await f.query("")).items[0].price,800);
-  assert.equal(f.calls.length,1);
+  assert.equal(f.calls.length,2);
   assert.equal((await f.call("/api/deals")).deals.length,0);
   f.time += 30000;
   assert.equal((await f.query("")).items[0].provider,"lis_skins");
@@ -150,10 +161,9 @@ test("история запрашивает один из 64 файлов по �
     [at(0),0],[at(-1),90],[at(90000),75],["unknown",150]]}};
   const result = await f.call("/api/history?item_name="+encodeURIComponent(name));
   assert.deepEqual(result.points,[{at:at(3600),price:690},{at:at(10),price:640}]);
-  assert.equal(f.calls.length,1);
-  assert.equal(f.calls[0][0],file);
+  assert.deepEqual(f.calls.map(c=>c[0]),["./data/deals.json",file]);
   await assert.rejects(f.call("/api/history?item_name="));
-  assert.equal(f.calls.length,1);
+  assert.equal(f.calls.length,2);
 });
 
 test("ошибки чтения и несовместимая версия не остаются в кэше", async()=>{
@@ -166,5 +176,132 @@ test("ошибки чтения и несовместимая версия не 
   await assert.rejects(f.query(""));
   f.snapshots[path] = good;
   assert.equal((await f.query("")).total,1);
+  assert.equal(f.calls.length,4);
+});
+
+function publish(f,delta=0) {
+  const revision = now/1000+delta;
+  for (const data of Object.values(f.snapshots)) data.revision = revision;
+  return revision;
+}
+
+test("видимая вкладка проверяет только сводку и обновляется при новой сборке или истечении TTL", async()=>{
+  const f = fixture();
+  f.sources[0].ttl_seconds = 210;
+  const rev = publish(f);
+  const initial = await f.query("");
+  assert.equal(initial.checked_at,at(0));
+  assert.equal(initial.updated_at,at(60));
+  assert.equal(initial.revision,rev);
+  const updates = [];
+  const stop = f.watchMarket(async()=>updates.push(await f.query("")));
+  f.time+=60000;
+  await Promise.all([f.events.tick(),f.events.online()]);
+  assert.equal(updates.length,0);
+  assert.deepEqual(f.calls.map(c=>c[0]),["./data/deals.json","./data/market.json","./data/deals.json"]);
+  assert.notEqual(f.calls[0][2],f.calls[2][2]);
+  assert.ok(f.calls[1][2].includes("?v="+rev));
+  f.document.hidden=true;
+  f.time+=60000;
+  const next=publish(f,120);
+  await f.events.tick();
   assert.equal(f.calls.length,3);
+  f.document.hidden=false;
+  await f.events.visibilitychange();
+  assert.equal(updates.length,1);
+  assert.equal(updates[0].revision,next);
+  assert.equal((await f.call("/api/providers")).checked_at,at(-120));
+  assert.equal((await f.call("/api/deals")).checked_at,at(-120));
+  f.time+=60000;
+  await f.events.tick();
+  assert.equal(updates.length,2);
+  assert.equal(updates[1].sources[0].status,"stale");
+  assert.equal(updates[1].items[0].price,800);
+  assert.equal(f.calls.filter(c=>c[0].endsWith("market.json")).length,2);
+  stop();
+  assert.deepEqual(Object.keys(f.events),[]);
+});
+
+test("при смене снимка радар возвращает весь диапазон без пропусков и диалог за его пределами",async()=>{
+  const rows=Array.from({length:350},(_,i)=>make("Skin "+i,[500+i]));
+  const f=fixture(rows);
+  publish(f);
+  const first=await f.query("limit=50");
+  const params=new URLSearchParams({limit:50,offset:250,if_snapshot:first.snapshot,dialog:"Skin 0"});
+  const same=await f.query(params);
+  assert.equal(same.items.length,50);
+  assert.equal(same.offset,250);
+  f.time+=900000;
+  publish(f,900);
+  rows[0][6][0]=2000;
+  rows[330][6][0]=100;
+  const next=await f.query(params);
+  assert.equal(next.offset,0);
+  assert.equal(next.items.length,300);
+  assert.equal(next.items[0].item_name,"Skin 330");
+  assert.equal(new Set(next.items.map(it=>it.item_name)).size,300);
+  assert.equal(next.dialog.price,2000);
+  params.set("max",900);
+  assert.equal((await f.query(params)).dialog,null);
+  assert(f.calls.every(([, ,url])=>!url.includes("Skin")));
+});
+
+test("график версии каталога, сброс вручную и отказ от смешанного выпуска CDN",async()=>{
+  const f=fixture();
+  const bucket="./data/history/09.json";
+  const item="AWP | 🔥";
+  f.snapshots[bucket]={points:{[item]:[[at(10),640]]}};
+  const history=()=>f.call("/api/history?item_name="+encodeURIComponent(item));
+  const old=publish(f);
+  await f.query("");
+  assert.equal((await history()).points[0].price,640);
+  f.snapshots[bucket].points[item][0][1]=610;
+  assert.equal((await history()).points[0].price,640);
+  await f.query("refresh=1");
+  assert.equal((await history()).points[0].price,610);
+  assert(f.calls.some(([, ,url])=>url.includes("deals.json?m=")&&url.includes("&r=")));
+  f.time+=900000;
+  const next=publish(f,900);
+  f.snapshots[bucket].points[item][0][1]=520;
+  const pinned=await f.call("/api/history?item_name="+encodeURIComponent(item)+"&revision="+old);
+  assert.equal(pinned.points[0].price,610);
+  f.snapshots[bucket].revision=old;
+  f.snapshots["./data/market.json"].revision=old;
+  await assert.rejects(f.query(""));
+  await assert.rejects(history());
+  publish(f,900);
+  assert.equal((await f.query("")).revision,next);
+  assert.equal((await history()).points[0].price,520);
+  assert.ok(f.calls.at(-1)[2].includes("?v="+next));
+  f.time+=60000;
+  publish(f);
+  assert.equal((await f.query("")).revision,next);
+});
+
+test("после ошибок первой и ручной загрузки и отложенного обновления повторяем тот же снимок",async()=>{
+  const f=fixture();
+  const path="./data/deals.json", saved=f.snapshots[path];
+  delete f.snapshots[path];
+  await assert.rejects(f.call("/api/providers"));
+  let count=0;
+  f.watchMarket(async()=>{
+    count++;
+    await f.call("/api/providers");
+    if(count===2) return false;
+  });
+  f.snapshots[path]=saved;
+  await f.events.online();
+  assert.equal(count,1);
+  await f.events.tick();
+  assert.equal(count,1);
+  delete f.snapshots[path];
+  await assert.rejects(f.call("/api/providers?refresh=1"));
+  f.snapshots[path]=saved;
+  await f.events.online();
+  await f.events.tick();
+  assert.equal(count,3);
+  f.time+=60000;
+  f.sources[1].updated_at=at(90);
+  await f.events.tick();
+  assert.equal(count,4);
 });

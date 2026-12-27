@@ -19,10 +19,21 @@ for(const page of pages) {
   }
 }
 for(const file of readdirSync(root).filter(name=>name.endsWith(".js"))) new Script(read(file),{filename:file});
-const context={URL,URLSearchParams,Date,AbortSignal,fetch:async(path)=>({ok:true,json:async()=>JSON.parse(read(path))})};
+const context={URL,URLSearchParams,Date,AbortSignal,fetch:async(path)=>{
+  const [file]=path.split("?");
+  assert(/^\.\/data\/(deals|market|history\/\d{2})\.json$/.test(file));
+  return {ok:true,json:async()=>JSON.parse(read(file))};
+}};
 runInNewContext(read("market.js"),context);
 const result=await context.marketApi('/api/deals?view=weapons&limit=8');
 const ranking=await context.marketApi('/api/radar?category=weapon&min=500&sort=saving&limit=8');
+assert.equal(result.snapshot,ranking.snapshot,"Inconsistent deals and radar snapshots");
+if(result.revision) {
+  for(let i=0;i<64;i++){
+    const file="data/history/"+String(i).padStart(2,"0")+".json";
+    assert.equal(JSON.parse(read(file)).revision,result.revision,"Inconsistent "+file);
+  }
+}
 assert(result.pool>0,"No active feeds. Keep the last deployment.");
 assert(result.deals.length>0,"No comparable offers. Keep the last deployment.");
 const compare=rows=>JSON.stringify(rows.map(r=>[r.item_name,r.price,r.provider,r.next_provider,r.next_price,r.saving_pct]));

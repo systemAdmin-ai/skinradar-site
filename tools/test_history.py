@@ -25,6 +25,7 @@ class PriceHistory(unittest.TestCase):
         now = self.first + timedelta(hours=hour)
         observed = self.first + timedelta(hours=measured) if measured is not None else now
         market = {
+            "revision": int(now.timestamp()),
             "sources": [
                 {"status": "fresh", "updated_at": observed.strftime("%Y-%m-%dT%H:15:00Z")},
                 {"status": "stale", "updated_at": now.strftime("%Y-%m-%dT%H:00:00Z")},
@@ -36,6 +37,7 @@ class PriceHistory(unittest.TestCase):
         self.previous = path
         shard = sum(ord(c) for c in self.name) % 64
         data = json.loads((path / "history" / f"{shard:02d}.json").read_text())
+        self.assertEqual(data["revision"], market["revision"])
         return data["points"].get(self.name, [])
 
     def test_hourly_minimum_and_expiry(self):

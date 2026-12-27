@@ -1,11 +1,10 @@
-/* Витрина использует только сопоставимые цены оружия. Фильтрация и сортировка идут до LIMIT на сервере. */
+/* Витрина использует только сопоставимые цены оружия. Фильтры и сортировку до ограничения выдачи применяет market.js. */
 const quickIcons = ["AK-47", "AWP", "Knife", "Gloves"];
 document.querySelectorAll(".shortcuts a").forEach((a,i)=>{
   a.insertAdjacentHTML("afterbegin",skinIcon(quickIcons[i]));
 });
 const dealsBody = $("#dealsTable tbody");
 const refresh = $("#refreshPrices");
-const clock = new Intl.DateTimeFormat("ru-RU", {hour:"2-digit",minute:"2-digit"});
 const brands = {
   market_csgo: ["#395548","M3 19V5l9 9 9-9v14"],
   waxpeer: ["#564e62","M2 5l5 14 5-10 5 10 5-14"],
@@ -27,15 +26,22 @@ function showIndex(data,sources) {
     : sources.length ? "Свежих цен пока нет" : "Проверить источники";
   $("#sourceCount").textContent = sources.length ? "Площадки · "+sourceSummary(sources) : "Источники цен";
   const holder = $("#partners");
-  // Не сбрасывать фокус или позицию при фоновом обновлении.
-  if (!holder.contains(document.activeElement)) {
-    holder.innerHTML = sources.map(s => {
-      const fresh = s.status==="fresh";
-      const next = fresh ? "/skinradar-site/radar.html?provider="+encodeURIComponent(s.provider) : "/skinradar-site/providers.html";
-      const hint = fresh ? "К предложениям" : "Нет свежих цен";
-      return `<a class="${fresh?"":"inactive"}" href="${next}" title="${hint}">${marketMark(s.provider)}${esc(providerLabel(s.provider))}<span class="visually-hidden"> — ${hint}</span></a>`;
-    }).join("");
-  }
+  // Порядок площадок в market.js фиксирован, меняется только доступность.
+  sources.forEach((s,i) => {
+    let link = holder.children[i];
+    if (!link) {
+      link = document.createElement("a");
+      link.innerHTML = marketMark(s.provider)+esc(providerLabel(s.provider))+'<span class="visually-hidden"></span>';
+      holder.append(link);
+    }
+    const fresh = s.status==="fresh";
+    const hint = fresh ? "К предложениям" : "Нет свежих цен";
+    if (link.title === hint) return;
+    link.classList.toggle("inactive",!fresh);
+    link.href = fresh ? "/skinradar-site/radar.html?provider="+encodeURIComponent(s.provider) : "/skinradar-site/providers.html";
+    link.title = hint;
+    link.lastElementChild.textContent = " — "+hint;
+  });
 }
 
 function plural(n) {
@@ -61,41 +67,81 @@ function dealRow(item) {
   </tr>`;
 }
 
-async function loadPrices() {
-  if (refresh.disabled) return;
-  refresh.disabled = true;
-  refresh.setAttribute("aria-busy","true");
-  const status = $("#dealsAt");
-  try {
-    const feed = await api("/api/deals?view=weapons&limit=8").catch(()=>null);
-    if (!Array.isArray(feed?.deals)) {
-      status.textContent = "Не удалось получить прайс. Повторим через минуту.";
-      dealsBody.innerHTML = '<tr><td colspan="6" class="muted">Не удалось проверить актуальность цен.</td></tr>';
-      return;
+function renderDeals(items,emptyText) {
+  const active = dealsBody.contains(document.activeElement) ? document.activeElement.closest("tr") : null;
+  if (!items.length) {
+    if (active) dealsBody.closest(".table-wrap").focus({preventScroll:true});
+    if (dealsBody.textContent !== emptyText)
+      dealsBody.innerHTML = `<tr><td colspan="6" class="muted">${esc(emptyText)}</td></tr>`;
+    return;
+  }
+  // Меняем ячейки, сохраняя загруженные картинки и обе ссылки каждого оставшегося предмета.
+  const old = new Map(Array.from(dealsBody.rows, row => [row.dataset.name,row]));
+  const template = document.createElement("template");
+  template.innerHTML = items.map(dealRow).join("");
+  const rows = Array.from(template.content.children, next => {
+    const row = old.get(next.dataset.name);
+    if (!row) return next;
+    old.delete(next.dataset.name);
+    const image = node => node.querySelector("img")?.getAttribute("src");
+    if (image(row) !== image(next)) {
+      const link = row.querySelector(".item-pick");
+      link.replaceChildren(...next.querySelector(".item-pick").childNodes);
     }
-    showIndex(feed,feed.sources || []);
-    const items = feed.deals.filter(it=>it.category==="weapon" && it.price>=500 &&
-      it.next_price>it.price && it.saving_pct>0 && it.next_provider && it.next_provider!==it.provider);
-    if (!items.length) {
-      status.textContent = "Ждём следующий сбор цен";
-      dealsBody.innerHTML = '<tr><td colspan="6" class="muted">Пока нет скинов от 500 ₽ с разницей в цене на двух площадках.</td></tr>';
-      return;
+    for (let i=1; i<row.cells.length; i++) {
+      const cell = row.cells[i], replacement = next.cells[i];
+      if (cell.innerHTML === replacement.innerHTML) continue;
+      const link = cell.querySelector("a");
+      if (link && replacement.querySelector("a")) link.href = replacement.querySelector("a").href;
+      else cell.replaceChildren(...replacement.childNodes);
     }
-    const latest = quoteDate(feed.updated_at);
-    status.textContent = "Сортировка по разнице в процентах" +
-      (latest ? " · Обновлено в "+clock.format(latest) : "") + " · Сбор каждые 15 минут";
-    if (!dealsBody.contains(document.activeElement)) dealsBody.innerHTML=items.map(dealRow).join("");
-  } finally {
-    refresh.disabled=false;
-    refresh.removeAttribute("aria-busy");
+    return row;
+  });
+  if (active && !rows.includes(active)) dealsBody.closest(".table-wrap").focus({preventScroll:true});
+  for (const row of old.values()) row.remove();
+  // При пересортировке перемещаем соседей, не вынимая активную строку из документа.
+  let before = null;
+  for (const row of rows.reverse()) {
+    if (row !== active && (row.parentNode !== dealsBody || row.nextElementSibling !== before))
+      dealsBody.insertBefore(row,before);
+    before = row;
   }
 }
-refresh.addEventListener("click",loadPrices);
-loadPrices();
-setInterval(()=>{
-  if (!document.hidden && !dealsBody.contains(document.activeElement)) loadPrices();
-},60000);
 
-document.addEventListener("visibilitychange",()=>{
-  if (!document.hidden && !dealsBody.contains(document.activeElement)) loadPrices();
-});
+let hasSnapshot = false;
+async function loadPrices(manual = false) {
+  if (refresh.disabled) return false;
+  if (manual) {
+    refresh.disabled = true;
+    refresh.setAttribute("aria-busy","true");
+  }
+  const status = $("#dealsAt");
+  try {
+    const feed = await api("/api/deals?view=weapons&limit=8"+(manual ? "&refresh=1" : ""));
+    if (!Array.isArray(feed?.deals) || !Array.isArray(feed.sources)) throw new Error();
+    showIndex(feed,feed.sources);
+    const items = feed.deals.filter(it=>it.category==="weapon" && it.price>=500 &&
+      it.next_price>it.price && it.saving_pct>0 && it.next_provider && it.next_provider!==it.provider);
+    renderDeals(items,"Пока нет скинов от 500 ₽ с разницей в цене на двух площадках.");
+    const checked = quoteDate(feed.checked_at);
+    const message = (items.length ? "Сортировка по разнице в процентах" : "Ждём следующий сбор цен")
+      + (checked && checked <= Date.now() ? " · Снимок цен "+stamp(feed.checked_at) : "");
+    if (status.textContent !== message) status.textContent = message;
+    hasSnapshot = true;
+  } catch {
+    status.textContent = "Не удалось проверить цены. Повторим через минуту.";
+    if (!hasSnapshot) {
+      showIndex(null,[]);
+      renderDeals([],"Нет данных о предложениях.");
+    }
+    return false;
+  } finally {
+    if (manual) {
+      refresh.disabled = false;
+      refresh.removeAttribute("aria-busy");
+    }
+  }
+}
+refresh.addEventListener("click",()=>loadPrices(true));
+loadPrices();
+watchMarket(()=>loadPrices());

@@ -357,8 +357,9 @@ def build(stamps, prices, images, examples, now):
                 "items": counts[p], "status": "fresh" if counts[p] else "stale" if stamps[p] else "empty"}
                for p in PROVIDERS]
     updated = iso(max((stamps[p] for p in active if counts[p]), default=0))
-    market = {"version": 1, "updated_at": updated, "sources": sources, "rows": rows}
-    deals = {"pool": len(rows), "sources": sources, "updated_at": updated, "currency": "RUB",
+    # Revision identifies a published snapshot. Source timestamps still determine freshness.
+    market = {"version": 1, "revision": now, "updated_at": updated, "sources": sources, "rows": rows}
+    deals = {"pool": len(rows), "revision": now, "sources": sources, "updated_at": updated, "currency": "RUB",
              "steam_coverage": {"total": len(rows), "with_price": 0, "percent": 0.0},
              "with_steam": 0, "deals": [item for _, item in sorted(ranked)[:8]]}
     return market, deals

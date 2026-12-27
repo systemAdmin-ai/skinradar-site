@@ -110,7 +110,21 @@ function updateFilterCount() {
   $("#filterCount").textContent = count;
 }
 
-async function load(reset = true, refresh = false) {
+// При пересортировке ищем кнопку по предмету, а не по номеру строки.
+function rowFocus(control) {
+  const row = control?.closest("tr");
+  if (!row || !el.body.contains(row)) return null;
+  return {name:row.dataset.name, index:$$("button,a",row).indexOf(control)};
+}
+function restoreRow(key) {
+  if (!key) return;
+  const row = [...el.body.rows].find(r=>r.dataset.name===key.name);
+  const next = row && $$("button,a",row)[key.index];
+  (next || el.body.closest(".table-wrap")).focus({preventScroll:true});
+}
+
+async function load(reset = true, refresh = false, live = false) {
+  if (live && (state.busy || collect().toString() !== state.query)) return false;
   clearTimeout(timer);
   $$(".chip").forEach(c => c.setAttribute("aria-pressed", c.classList.contains("active")));
   if (state.busy && !reset) return;
@@ -141,13 +155,16 @@ async function load(reset = true, refresh = false) {
   comparison.title = bySaving ? "Сравниваем две минимальные цены на разных площадках. Фильтр цены применяется к самой низкой." : "Насколько минимум ниже максимума";
   const query = collect().toString();
   if (query !== state.query) reset = true;
+  else if (refresh) reset = false;
   const id = ++requestId;
   state.busy = true;
   el.empty.textContent = "";
   note("");
   el.body.setAttribute("aria-busy", "true");
-  $("#warm").disabled = true;
-  el.more.disabled = true;
+  if (!live) {
+    $("#warm").disabled = true;
+    el.more.disabled = true;
+  }
   if (reset) {
     state.query = query;
     state.offset = 0;
@@ -157,37 +174,53 @@ async function load(reset = true, refresh = false) {
   }
   const params = new URLSearchParams(query);
   if (refresh) params.set("refresh","1");
+  const dialog = selected;
+  if (dialog) params.set("dialog",dialog.item_name);
+  const rebuild = !reset && (live || refresh);
+  if (!reset) params.set("if_snapshot",rebuild ? "reload" : state.snapshot);
   params.set("limit", PAGE);
-  params.set("offset", state.offset);
+  params.set("offset", rebuild ? Math.max(0,state.rendered-PAGE) : state.offset);
   try {
     // Снимок цен доступен без входа.
     const data = await api(`/api/radar?${params}`);
-    if (id !== requestId) return;
-    if (reset) results.clear();
+    if (id !== requestId || (live && (selected !== dialog || collect().toString() !== query))) return false;
+    const replace = data.offset === 0;
+    const wrap = el.body.closest(".table-wrap");
+    const focus = replace && !reset ? rowFocus(document.activeElement) : null;
+    const top = wrap.scrollTop, left = wrap.scrollLeft, x = scrollX, y = scrollY;
+    if (replace) results.clear();
     for (const item of data.items) results.set(item.item_name, item);
     renderSources(data.sources || []);
     $("#steamCoverage").textContent = coverageHint(data.steam_coverage);
     state.total = data.total;
     el.total.textContent = data.total.toLocaleString("ru-RU");
-    if (reset) el.body.innerHTML = "";
-    if (!data.items.length && reset) {
+    if (!data.items.length && replace) {
       const noPrices = data.pool === 0;
       const message = noPrices ? "Свежих цен пока нет."
         : "Ничего не найдено. Измените площадки или диапазон цен.";
       el.body.innerHTML = `<tr><td colspan="5" class="muted">${message}
         <button class="ghost" ${noPrices ? "data-retry" : "data-reset"}>${noPrices ? "Обновить" : "Сбросить фильтры"}</button></td></tr>`;
+    } else if (replace) {
+      el.body.innerHTML = data.items.map(rowHtml).join("");
     } else {
       el.body.insertAdjacentHTML("beforeend", data.items.map(rowHtml).join(""));
     }
-    state.rendered += data.items.length;
-    state.offset += data.items.length;
+    state.snapshot = data.snapshot;
+    state.revision = data.revision;
+    state.rendered = state.offset = data.offset + data.items.length;
     el.shown.textContent = state.rendered.toLocaleString("ru-RU");
     el.more.hidden = state.offset >= data.total || !data.items.length;
     if (!el.more.hidden) el.more.textContent = "Показать ещё " + Math.min(PAGE, data.total - state.offset);
-    if (reset) el.body.closest(".table-wrap").scrollTop = 0;
-
-    fillWeapons(data.facets.weapon);
+    if (reset) wrap.scrollTop = 0;
+    if (!live || document.activeElement !== el.weapon) fillWeapons(data.facets.weapon);
     fillPools(data);
+    if (replace && !reset) {
+      if (dialog && selected === dialog) updateOffer(data.dialog);
+      restoreRow(focus);
+      wrap.scrollTop = top;
+      wrap.scrollLeft = left;
+      if (scrollX !== x || scrollY !== y) window.scrollTo(x,y);
+    }
     note("");
   } catch (ex) {
     if (id !== requestId) return;
@@ -200,13 +233,14 @@ async function load(reset = true, refresh = false) {
       el.more.hidden = true;
     }
     note(ex.message);
+    return false;
   } finally {
     if (id !== requestId) return;
     state.busy = false;
     $("#warm").disabled = false;
     el.more.disabled = false;
     el.body.removeAttribute("aria-busy");
-    history.replaceState(null, "", query ? `/skinradar-site/radar.html?${query}` : "/skinradar-site/radar.html");
+    if (!live) history.replaceState(null, "", query ? `/skinradar-site/radar.html?${query}` : "/skinradar-site/radar.html");
   }
 }
 
@@ -225,7 +259,9 @@ function fillPools(data) {
   const n = Number(data.pool);
   const unit = {one:"предмет", few:"предмета", many:"предметов"}[nouns.select(n)] || "предметов";
   const available = data.sources?.length ? " · " + sourceSummary(data.sources) + " площадок" : "";
-  el.pool.textContent = n.toLocaleString("ru-RU") + " " + unit + " в индексе" + available;
+  const checked = quoteDate(data.checked_at);
+  const time = checked && checked <= Date.now() ? " · Снимок цен " + stamp(data.checked_at) : "";
+  el.pool.textContent = n.toLocaleString("ru-RU") + " " + unit + " в индексе" + available + time;
 }
 
 /* события */
@@ -280,7 +316,7 @@ function adjustFilters() {
 adjustFilters();
 compact.addEventListener("change", adjustFilters);
 
-// Один запрос обновляет результаты и запрашивает отсутствующие цены Steam.
+// Повторно запросить сводку и каталог, обходя минутный кэш.
 $("#warm").addEventListener("click", () => load(true,true));
 
 $("#apply").addEventListener("click", () => load());
@@ -322,7 +358,25 @@ function renderSources(sources) {
 }
 
 const offer = $("#offer");
-let selected;
+let selected, offerTrigger, chartRequest = 0;
+function describeOffer() {
+  const count = selected.providers.length;
+  $("#offerScope").textContent = count > 1 ? "Цены по возрастанию. Время местное."
+    : count ? "Одна цена по фильтрам. Время местное."
+    : "Свежих предложений по этим фильтрам больше нет.";
+  if (count && needsReview(selected)) $("#offerScope").textContent += " Необычная цена. Проверьте лот.";
+}
+function updateOffer(item) {
+  const top = offer.scrollTop;
+  const href = $("#quotes").contains(document.activeElement) && document.activeElement.href;
+  // Сохраняем объект открытого диалога, комиссию и введённую сумму уведомления.
+  Object.assign(selected,item || {providers:[]});
+  describeOffer();
+  renderQuotes();
+  if (href) ($$("#quotes a").find(a => a.href === href) || $("#closeOffer")).focus({preventScroll:true});
+  offer.scrollTop = top;
+  drawHistory(selected,true);
+}
 function renderQuotes() {
   const fee = $("#fee").valueAsNumber;
   const valid = Number.isFinite(fee) && $("#fee").validity.valid;
@@ -338,21 +392,31 @@ function renderQuotes() {
 }
 $("#fee").addEventListener("input", renderQuotes);
 $("#closeOffer").onclick = () => offer.close();
-offer.addEventListener("close", () => { if (!offer.open) selected = null; });
+offer.addEventListener("close", () => {
+  if (offer.open) return;
+  selected = null;
+  if (document.activeElement === document.body) restoreRow(offerTrigger);
+});
 offer.addEventListener("click", e => {
   if (e.target !== offer) return;
   const box = offer.getBoundingClientRect();
   if (e.clientX < box.left || e.clientX > box.right || e.clientY < box.top || e.clientY > box.bottom) offer.close();
 });
 
-async function drawHistory(item) {
+async function drawHistory(item,live = false) {
+  const request = ++chartRequest;
   const host = $("#chart");
-  host.textContent = "Загружаем историю цен…";
+  if (!live) host.textContent = "Загружаем историю цен…";
   try {
-    const {points} = await api("/api/history?item_name=" + encodeURIComponent(item.item_name), {auth:false});
-    if (item !== selected) return;
+    const query = new URLSearchParams({item_name:item.item_name,revision:state.revision});
+    const {points} = await api("/api/history?" + query, {auth:false});
+    if (item !== selected || request !== chartRequest) return;
+    const active = host.contains(document.activeElement);
+    const at = $("input",host)?.dataset.at;
+    const top = offer.scrollTop;
     if (points.length < 2) {
       host.textContent = "Ждём второго часового замера.";
+      if (active) $("#closeOffer").focus({preventScroll:true});
       return;
     }
     const prices = points.map(p => p.price);
@@ -382,6 +446,7 @@ async function drawHistory(item) {
     const slider = $("input", host);
     function inspect(index) {
       slider.value = index;
+      slider.dataset.at = points[index].at;
       const {x,y} = coords[index];
       $(".cursor", host).setAttribute("d", "M" + x + " 0v90");
       $(".marker", host).setAttribute("cx", x);
@@ -406,14 +471,20 @@ async function drawHistory(item) {
     slider.addEventListener("input", () => inspect(slider.valueAsNumber));
     slider.addEventListener("pointermove", inspectPointer);
     slider.addEventListener("pointerup", inspectPointer);
-    inspect(prices.length - 1);
+    const previous = active ? points.findIndex(p=>p.at === at) : -1;
+    inspect(previous >= 0 ? previous : prices.length - 1);
+    if (active) slider.focus({preventScroll:true});
+    if (live) offer.scrollTop = top;
   } catch {
-    if (item === selected) host.textContent = "История временно недоступна.";
+    if (item === selected && request === chartRequest) {
+      if (host.contains(document.activeElement)) $("#closeOffer").focus({preventScroll:true});
+      host.textContent = "История временно недоступна.";
+    }
   }
 }
 
 el.body.addEventListener("click", e => {
-  if (e.target.closest("[data-retry]")) return load();
+  if (e.target.closest("[data-retry]")) return load(true,true);
   if (e.target.closest("[data-reset]")) {
     $("#reset").click();
     el.q.focus();
@@ -423,17 +494,13 @@ el.body.addEventListener("click", e => {
   if (!button || offer.open) return;
   selected = results.get(button.closest("tr").dataset.name);
   if (!selected) return;
+  offerTrigger = rowFocus(button);
   $("#itemTitle").textContent = selected.item_name;
   $("#offerArt").innerHTML = skinImage(selected.item_name, true, selected.image_id);
   $("#offerCaption").textContent = selected.image_example
     ? "Показан пример. У лота могут отличаться фаза, рисунок и износ."
     : "Фото из каталога. Рисунок и износ лота могут отличаться.";
-  $("#offerScope").textContent = selected.providers.length > 1
-    ? "Цены по возрастанию. Время местное."
-    : "Одна цена по фильтрам. Время местное.";
-  if (needsReview(selected)) {
-    $("#offerScope").textContent += " Необычная цена. Проверьте лот.";
-  }
+  describeOffer();
   $("#threshold").value = Math.max(1, +selected.price.toFixed(2));
   const item = selected;
   $("#saveWish").disabled = true;
@@ -471,3 +538,4 @@ $("#track").onsubmit = async e => {
 };
 el.q.addEventListener("keydown", e => { if (e.key === "Enter") load(); });
 load();
+watchMarket(() => load(false,false,true));

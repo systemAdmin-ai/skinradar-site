@@ -45,7 +45,8 @@ def generate(directory, previous, now=None):
             series = points.setdefault(name, {})
             series[hour] = min(price, series.get(hour, price))
         points = {name: sorted(series.items()) for name, series in points.items()}
-        (result / filename).write_text(json.dumps({"points": points},ensure_ascii=False,separators=(',',':')))
+        shard = {"revision": market["revision"], "points": points}
+        (result / filename).write_text(json.dumps(shard,ensure_ascii=False,separators=(',',':')))
 
 if __name__ == '__main__':
     args = argparse.ArgumentParser()
