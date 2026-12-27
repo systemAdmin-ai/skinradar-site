@@ -32,12 +32,13 @@ jobs:
       - name: Read public offers
         run: |
           if [ -d state ]; then mv state previous; fi
-          flags=()
+          flags=(--enable-skinport)
           if [ "$GITHUB_REF" != refs/heads/main ]; then flags+=(--skip-lis); fi
           python3 -B tools/feeds.py --output state --catalog catalog --previous previous "${flags[@]}"
           python3 -B tools/history.py --output state --previous previous
+          python3 -B tools/alerts.py --output state
           mkdir -p public/data
-          cp -R state/{deals.json,market.json,history} public/data/
+          cp -R state/{deals.json,market.json,alerts.jsonl,history} public/data/
       - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: github.ref == 'refs/heads/main'
         with:

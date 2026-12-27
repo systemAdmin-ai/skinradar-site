@@ -112,6 +112,7 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) =>
 
 const PROV_LABEL = {
   market_csgo: "Market.CSGO", waxpeer: "Waxpeer", lis_skins: "LIS-SKINS",
+  skinport: "Skinport", skincash: "SkinCash", skinlab: "SkinLab", tastyrock: "TastyRock",
   csfloat: "CSFloat", steammarket: "Steam", dmarket: "DMarket",
 };
 const providerLabel = (key) => Object.hasOwn(PROV_LABEL, key) ? PROV_LABEL[key] : key;

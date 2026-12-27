@@ -9,6 +9,10 @@ const brands = {
   market_csgo: ["#395548","M3 19V5l9 9 9-9v14"],
   waxpeer: ["#564e62","M2 5l5 14 5-10 5 10 5-14"],
   lis_skins: ["#a34a24","M3 4l9 5 9-5-3 13-6 4-6-4ZM6 10l6 8 6-8"],
+  skinport: ["#42637c","M5 19V5h9a5 5 0 0 1 0 10H9"],
+  skincash: ["#3e6650","M18 7H8a3 3 0 1 0 0 6h8a3 3 0 1 1 0 6H5M12 4v3m0 12v2"],
+  skinlab: ["#615780","M8 3h8M10 3v6L4 19q-1 2 2 2h12q3 0 2-2L14 9V3M8 14h8"],
+  tastyrock: ["#8b5636","M3 5h18M12 5v15M7 20h10"],
   csfloat: ["#345264","M18 5a9 9 0 1 0 0 14M11 8h10m-9 5h6"],
 };
 function marketMark(key) {
@@ -26,7 +30,11 @@ function showIndex(data,sources) {
     : sources.length ? "Свежих цен пока нет" : "Проверить источники";
   $("#sourceCount").textContent = sources.length ? "Площадки · "+sourceSummary(sources) : "Источники цен";
   const holder = $("#partners");
-  // Порядок площадок в market.js фиксирован, меняется только доступность.
+  const providers = sources.map(s => s.provider).join(",");
+  if (holder.dataset.providers !== providers) {
+    holder.replaceChildren();
+    holder.dataset.providers = providers;
+  }
   sources.forEach((s,i) => {
     let link = holder.children[i];
     if (!link) {

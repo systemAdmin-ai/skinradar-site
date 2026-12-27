@@ -78,8 +78,9 @@ body[data-page="/skinradar-site/"] { isolation:isolate; background:var(--bg) }
 }
 
 .partners,#partners,.partner-summary,#partners a,.item-pick,.item-market,.market-mark,.deal-actions { display:flex; align-items:center }
-.partners { border-block:1px solid var(--line); gap:clamp(25px,6.8vw,95px); min-height:87px }
-#partners { flex:1; justify-content:space-between; gap:24px; padding-right:4% }
+.partners { border-block:1px solid var(--line); gap:clamp(20px,4vw,48px); min-height:87px }
+#partners { flex:1; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px 14px; padding-block:14px }
+#partners a { width:fit-content; white-space:nowrap }
 .partner-summary { color:var(--muted); gap:8px; font-size:14px; white-space:nowrap; font-weight:540 }
 #partners a { gap:11px; color:var(--text-2); font-size:clamp(15px,1.35vw,19px); letter-spacing:-.035em; font-weight:700; line-height:1.2; min-height:40px }
 #partners a:hover,.partner-summary:hover,.after-table a { color:var(--accent) }

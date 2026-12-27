@@ -1,12 +1,14 @@
 /* Снимки цен GitHub Pages. У всех запросов фиксированный путь, без параметров поиска
-   и данных аккаунта. Порядок цен в строке market.json задаётся форматом v1. */
+   и данных аккаунта. Столбец цен в строке v1 соответствует тому же индексу в sources. */
 globalThis.marketApi = (() => {
   "use strict";
-  const markets = ["market_csgo", "waxpeer", "lis_skins", "csfloat"];
+  const supported = new Set(["market_csgo", "waxpeer", "lis_skins", "csfloat",
+    "skinport", "skincash", "skinlab", "tastyrock"]);
   const categories = ["weapon", "knife", "gloves", "sticker", "graffiti", "agent", "container", "other"];
   const qualities = ["plain", "stattrak", "souvenir"];
   const caches = new Map();
-  const validPrice = value => Number.isFinite(value) && value > 0;
+  const positive = value => Number.isFinite(value) && value > 0;
+  const validPrice = value => Number.isFinite(value) && value >= 3 && value <= 1e9;
   const cmp = (a,b) => a < b ? -1 : a > b ? 1 : 0;
   const round = (n,scale) => Math.round(n*scale) / scale;
 
@@ -58,7 +60,7 @@ globalThis.marketApi = (() => {
 
   // До появления revision используем времена и состояние всех площадок.
   function signature(data,sources) {
-    return JSON.stringify([revision(data),sources.map(s=>[s.updated_at,s.status,s.items])]);
+    return JSON.stringify([revision(data),sources.map(s=>[s.provider,s.updated_at,s.status,s.items])]);
   }
 
   globalThis.watchMarket = listener => {
@@ -100,9 +102,13 @@ globalThis.marketApi = (() => {
   }
 
   function sourcesOf(snapshot,now) {
-    return markets.map(provider => {
-      const row = snapshot.sources.find(s => s?.provider === provider);
-      const maximum = provider === "lis_skins" ? 43200 : 7200;
+    const seen = new Set();
+    return snapshot.sources.map(row => {
+      const provider = row?.provider;
+      if (!supported.has(provider) || seen.has(provider) || row.status === "disabled")
+        return {provider,status:"disabled",items:0};
+      seen.add(provider);
+      const maximum = 7200;
       const ttl = Number.isFinite(row?.ttl_seconds) ? Math.min(maximum,row.ttl_seconds) : maximum;
       const at = row?.updated_at || null;
       const ok = row?.status === "fresh" && Number.isSafeInteger(row.items)
@@ -120,6 +126,14 @@ globalThis.marketApi = (() => {
 
   // Собираем адреса сами. Произвольные ссылки из снимка в браузер не передаём.
   function listing(provider,name) {
+    const slug = s => s.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    if (provider === "skinport") {
+      const phase = /Doppler (Phase [1-4]|Black Pearl|Emerald|Ruby|Sapphire) \(/;
+      const version = name.match(phase)?.[1];
+      return "https://skinport.com/item/"+slug(name.replace(phase,"Doppler ("))+
+        (version ? "+"+slug(version) : "");
+    }
+    if (provider === "skincash") return "https://skincash.gg/en/market/item/"+slug(name.replaceAll("&"," and "));
     if (provider === "waxpeer") {
       const slug = name.replaceAll("★ ","").replaceAll("StatTrak™ ","stattrak-")
         .toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"") || "item";
@@ -129,6 +143,8 @@ globalThis.marketApi = (() => {
       c => "%"+c.charCodeAt(0).toString(16).toUpperCase());
     if (provider === "market_csgo") return "https://market.csgo.com/ru/"+encoded;
     if (provider === "lis_skins") return "https://lis-skins.com/market/csgo/?search="+encoded;
+    if (provider === "skinlab") return "https://skinlab.gg/ru/buy?q="+encoded;
+    if (provider === "tastyrock") return "https://tastyrock.com/projects/marketplace/items/730/"+encoded;
     if (provider === "csfloat") return "https://csfloat.com/search?market_hash_name="+encoded+"&sort_by=lowest_price";
     return "";
   }
@@ -182,10 +198,11 @@ globalThis.marketApi = (() => {
     const category = categories.includes(get("category")) ? get("category") : "";
     const quality = qualities.includes(get("quality")) ? get("quality") : "";
     const weapon = get("weapon"), wear = get("wear");
+    const markets = sources.map(s => s.status === "disabled" ? null : s.provider);
     const provider = [...new Set(get("provider").split(",").filter(p => markets.includes(p)))];
     const selected = sources.map(s => !provider.length || provider.includes(s.provider));
-    const min = validPrice(Number(get("min"))) ? Number(get("min")) : 0;
-    const max = validPrice(Number(get("max"))) ? Number(get("max")) : null;
+    const min = positive(Number(get("min"))) ? Number(get("min")) : 0;
+    const max = positive(Number(get("max"))) ? Number(get("max")) : null;
     const inRange = value => value >= min && (max === null || value <= max);
     const limit = int(get("limit"),50,1,200);
     const requested = int(get("offset"),0,0,Number.MAX_SAFE_INTEGER);
@@ -313,11 +330,27 @@ globalThis.marketApi = (() => {
       const now = Date.now(), sources = sourcesOf(data,now);
       const snapshot = signature(data,sources);
       const checked_at = version ? new Date(version*1000).toISOString() : feed.updated_at || null;
-      const result = route === "/api/providers" ? {sources,scanner_enabled:sources.some(s => s.items),
-        steam:{items:0,updated_at:null},steam_enabled:false} :
-        route === "/api/radar" ? radar(data,sources,params,snapshot) : deals(data,sources,params,now);
+      let result;
+      if (route === "/api/providers") {
+        result = {sources,scanner_enabled:sources.some(s => s.items),
+          steam:{items:0,updated_at:null},steam_enabled:false};
+      } else if (route === "/api/radar") {
+        result = radar(data,sources,params,snapshot);
+      } else if (sources.some(s => s.items) && sources.some((s,i) =>
+        s.status === "stale" && data.sources[i].status === "fresh")) {
+        // Если часть прайсов истекла уже в браузере, меняются и минимум, и место
+        // в рейтинге. Только тогда для главной нужен полный каталог.
+        const catalog = await read("market",version,force);
+        const limit = int(params.get("limit"),8,1,8);
+        const ranked = radar(catalog,sources,new URLSearchParams(
+          "category=weapon&min=500&sort=saving&limit="+limit),snapshot);
+        result = {...summary(sources,ranked.pool),deals:ranked.items,with_steam:0};
+      } else {
+        result = deals(data,sources,params,now);
+      }
       delivered = snapshot;
-      return {...result,checked_at,snapshot,revision:version};
+      // Нельзя удалять выключенные столбцы до сопоставления цен с площадками.
+      return {...result,sources:sources.filter(s => s.status !== "disabled"),checked_at,snapshot,revision:version};
     } catch (error) {
       retry = true;
       throw error;

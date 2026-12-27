@@ -123,7 +123,7 @@ test("поиск, точный вариант, фильтры, фасеты и �
   assert.deepEqual(f.calls.map(c=>c[0]),["./data/deals.json","./data/market.json"]);
 });
 
-test("срок актуальности пересчитывается даже из памяти, LIS остаётся дольше", async()=>{
+test("срок актуальности пересчитывается в памяти для каждой площадки", async()=>{
   const f = fixture();
   f.sources[0].updated_at = at(7199);
   f.sources[3].updated_at = at(-800);
@@ -132,7 +132,7 @@ test("срок актуальности пересчитывается даже 
   f.time += 2000;
   assert.equal((await f.query("")).items[0].price,800);
   assert.equal(f.calls.length,2);
-  assert.equal((await f.call("/api/deals")).deals.length,0);
+  assert.equal((await f.call("/api/deals")).deals[0].provider,"waxpeer");
   f.time += 30000;
   assert.equal((await f.query("")).items[0].provider,"lis_skins");
   assert.equal((await f.query("sort=saving")).total,0);
@@ -304,4 +304,49 @@ test("после ошибок первой и ручной загрузки и �
   f.sources[1].updated_at=at(90);
   await f.events.tick();
   assert.equal(count,4);
+});
+
+test("новые площадки сохраняют свои столбцы и адреса при выключении и перестановке источников", async () => {
+  const name = "★ Karambit | Doppler Ruby (Factory New)";
+  const ctx = fixture([make(name,[555,50,510,100,620,640,660,680,3])]);
+  const providers = ["skinlab","csfloat","skinport","unknown","skincash","market_csgo","tastyrock","waxpeer","skinport"];
+  ctx.sources.splice(0,ctx.sources.length,...providers.map(provider => ({
+    provider,items:1,ttl_seconds:7200,updated_at:at(60),status:provider === "csfloat" ? "disabled" : "fresh"
+  })));
+  const radar = await ctx.query("");
+  const offers = radar.items[0].providers;
+  assert.deepEqual(offers.map(q=>q.provider),["skinport","skinlab","skincash","market_csgo","tastyrock","waxpeer"]);
+  assert.equal(offers[0].price,510);
+  assert.equal(offers[0].url,"https://skinport.com/item/karambit-doppler-factory-new+ruby");
+  assert.equal(new URL(offers[1].url).searchParams.get("q"), name);
+  assert.equal(offers[2].url,"https://skincash.gg/en/market/item/karambit-doppler-ruby-factory-new");
+  assert.equal(new URL(offers[4].url).hostname,"tastyrock.com");
+  assert.equal(decodeURIComponent(offers[4].url.split("/").at(-1)),name);
+  assert.deepEqual((await ctx.call("/api/providers")).sources.map(s=>s.provider),
+    ["skinlab","skinport","skincash","market_csgo","tastyrock","waxpeer"]);
+  assert.equal((await ctx.query("provider=skincash")).items[0].price,620);
+});
+
+test("Лимит двух часов распространяется и на старые снимки LIS-SKINS", async () => {
+  const f = fixture();
+  f.sources[2].updated_at = at(7201);
+  assert.equal((await f.query("provider=lis_skins")).total,0);
+  assert.equal((await f.call("/api/providers")).sources[2].status,"stale");
+});
+
+test("после истечения одного источника главная и радар пересчитывают и рейтинг, и размер каталога",async()=>{
+  const f=fixture([make(ak,[510,700,1100,null]),make(m4,[550,null,null,null]),make(awp,[800,900,1750,null])]);
+  f.sources[0].updated_at=at(7201);
+  const home=await f.call("/api/deals?view=weapons&limit=8");
+  const radar=await f.query("category=weapon&min=500&sort=saving&limit=8");
+  assert.equal(home.pool,2);
+  assert.equal(home.pool,radar.pool);
+  assert.deepEqual(home.deals,radar.items);
+  assert.equal(home.deals[0].item_name,awp);
+});
+
+test("аномальные цены не участвуют в сравнении, фильтр меньше трёх рублей соблюдается", async()=>{
+  const f=fixture([make(ak,[0.01,1000000001,300,450])]);
+  assert.deepEqual((await f.query("")).items[0].providers.map(q=>q.price),[300,450]);
+  assert.equal((await f.query("max=2")).total,0);
 });

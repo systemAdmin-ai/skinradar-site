@@ -1,6 +1,6 @@
 (() => {
   const plural = new Intl.PluralRules("ru");
-  const signs = {market_csgo:"M", waxpeer:"W", lis_skins:"L", csfloat:"F", steam:"S"};
+  const signs = {market_csgo:"M", waxpeer:"W", lis_skins:"L", csfloat:"F", skinport:"SP", skincash:"SC", skinlab:"SL", tastyrock:"T", steam:"S"};
   const feeds = $("#feeds"), refresh = $("#refresh"), status = $("#snapshot");
   const ready = $("#readyCount");
 
@@ -13,7 +13,7 @@
     const n = Number(source.items) || 0;
     const countLabel = {one:"предмет", few:"предмета", many:"предметов"}[plural.select(n)] || "предметов";
     const stale = source.status === "stale";
-    // Порядок источников постоянный. Сохраняем элементы диаграммы и ссылки при смене цен.
+    // Сохраняем элементы диаграммы и ссылки при обновлении цен.
     let row = feeds.children[index];
     if (!row) {
       row = document.createElement("div");
@@ -64,6 +64,11 @@
     try {
       const data = await api("/api/providers"+(manual ? "?refresh=1" : ""), {auth:false});
       const largest = Math.max(0, ...data.sources.map(s => Number(s.items)));
+      const providers = data.sources.map(s => s.provider).join(",");
+      if (feeds.dataset.providers !== providers) {
+        feeds.replaceChildren();
+        feeds.dataset.providers = providers;
+      }
       data.sources.forEach((source,index) => renderSource(source,index,largest));
       setText(ready,sourceSummary(data.sources) + " с ценами");
       ready.hidden = false;

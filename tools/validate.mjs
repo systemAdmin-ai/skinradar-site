@@ -29,6 +29,24 @@ const result=await context.marketApi('/api/deals?view=weapons&limit=8');
 const ranking=await context.marketApi('/api/radar?category=weapon&min=500&sort=saving&limit=8');
 assert.equal(result.snapshot,ranking.snapshot,"Inconsistent deals and radar snapshots");
 if(result.revision) {
+  const market = JSON.parse(read("data/market.json"));
+  const alerts = readFileSync(resolve(root,"data/alerts.jsonl"));
+  const split = alerts.indexOf(10);
+  const header = JSON.parse(alerts.subarray(0,split).toString());
+  assert.equal(header.revision,result.revision,"Inconsistent alert index revision");
+  assert.equal(header.currency,"RUB");
+  assert.equal(header.bytes,alerts.length-split-1);
+  assert.deepEqual(header.sources,market.sources);
+  assert.deepEqual(header.sources,JSON.parse(read("data/deals.json")).sources);
+  assert(!result.sources.some(s=>s.provider==="csfloat"),"CSFloat collection is paused");
+  const byName = new Map(market.rows.map(row=>[row[0],row[6]]));
+  for (const line of alerts.subarray(split+1).toString().trimEnd().split("\n")) {
+    for (const [name,prices] of JSON.parse(line)) {
+      assert.deepEqual(prices,byName.get(name),"Inconsistent alert prices");
+      byName.delete(name);
+    }
+  }
+  assert.equal(byName.size,0,"Missing alert prices");
   for(let i=0;i<64;i++){
     const file="data/history/"+String(i).padStart(2,"0")+".json";
     assert.equal(JSON.parse(read(file)).revision,result.revision,"Inconsistent "+file);

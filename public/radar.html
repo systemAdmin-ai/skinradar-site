@@ -105,10 +105,6 @@
           <div class="field">
             <span>Площадки</span>
             <div class="chips" id="fprovider" role="group" aria-label="Площадки">
-              <button type="button" class="chip active" data-p="market_csgo">Market.CSGO</button>
-              <button type="button" class="chip active" data-p="waxpeer">Waxpeer</button>
-              <button type="button" class="chip active" data-p="lis_skins">LIS-SKINS</button>
-              <button type="button" class="chip active" data-p="csfloat">CSFloat</button>
             </div>
           </div>
         </div>
@@ -179,7 +175,7 @@
     <div class="offer-watch">
       <form id="track">
         <label class="field"><span>Уведомить при цене до, ₽</span>
-          <input id="threshold" name="max_price" autocomplete="off" type="number" min="1" step="0.01" inputmode="decimal" required aria-describedby="trackNote">
+          <input id="threshold" name="max_price" max="10000000" autocomplete="off" type="number" min="1" step="0.01" inputmode="decimal" required aria-describedby="trackNote">
         </label>
         <button class="primary" id="saveWish">В вишлист</button>
       </form>
@@ -188,11 +184,12 @@
   </div>
 </dialog>
 <footer class="foot">
+  <a href="https://tastyrock.com" rel="noopener noreferrer" target="_blank" lang="en">Data by TastyRock</a>
   <span>SkinRadar · Поиск скинов CS2</span>
   <span class="muted">Итоговую цену уточните на площадке.</span>
 </footer>
-<script src="market.js?v=84"></script>
-<script src="shell.js?v=86"></script>
-<script src="radar.js?v=84"></script>
+<script src="market.js?v=88"></script>
+<script src="shell.js?v=88"></script>
+<script src="radar.js?v=88"></script>
 </body>
 </html>

@@ -28,10 +28,8 @@ function readUrl() {
   el.sort.value = p.get("sort") || "price_asc";
   for (const select of [el.cat, el.wear, el.sort]) if (select.selectedIndex === -1) select.selectedIndex = 0;
   setChip(el.quality, "q", p.get("quality") || "");
-  const provs = (p.get("provider") || "").split(",").filter(Boolean);
-  const chips = $$("#fprovider .chip");
-  const known = chips.some(c => provs.includes(c.dataset.p));
-  chips.forEach(c => c.classList.toggle("active", !known || provs.includes(c.dataset.p)));
+  // До первого снимка набор площадок неизвестен. Сохраняем фильтр из ссылки.
+  state.initialProviders = p.get("provider") || "";
   el.weapon.dataset.want = p.get("weapon") || "";
 }
 
@@ -45,7 +43,8 @@ function collect() {
   put("wear", el.wear.value);
   put("quality", activeChip(el.quality, "q"));
   const provs = $$("#fprovider .chip.active").map((c) => c.dataset.p);
-  if (provs.length && provs.length < $$("#fprovider .chip").length) params.set("provider", provs.join(","));
+  if (state.initialProviders) params.set("provider",state.initialProviders);
+  else if (provs.length && provs.length < $$("#fprovider .chip").length) params.set("provider", provs.join(","));
   put("min", el.min.value);
   put("max", el.max.value);
   if (el.sort.value !== "price_asc") params.set("sort", el.sort.value);
@@ -190,7 +189,7 @@ async function load(reset = true, refresh = false, live = false) {
     const top = wrap.scrollTop, left = wrap.scrollLeft, x = scrollX, y = scrollY;
     if (replace) results.clear();
     for (const item of data.items) results.set(item.item_name, item);
-    renderSources(data.sources || []);
+    renderSources(data.sources, data.filters.provider);
     $("#steamCoverage").textContent = coverageHint(data.steam_coverage);
     state.total = data.total;
     el.total.textContent = data.total.toLocaleString("ru-RU");
@@ -240,7 +239,7 @@ async function load(reset = true, refresh = false, live = false) {
     $("#warm").disabled = false;
     el.more.disabled = false;
     el.body.removeAttribute("aria-busy");
-    if (!live) history.replaceState(null, "", query ? `/skinradar-site/radar.html?${query}` : "/skinradar-site/radar.html");
+    if (!live) history.replaceState(null, "", state.query ? `/skinradar-site/radar.html?${state.query}` : "/skinradar-site/radar.html");
   }
 }
 
@@ -323,6 +322,7 @@ $("#apply").addEventListener("click", () => load());
 el.more.addEventListener("click", () => load(false));
 
 $("#reset").addEventListener("click", () => {
+  state.initialProviders = "";
   state.exact = "";
   el.q.value = ""; el.cat.value = ""; el.wear.value = ""; el.min.value = ""; el.max.value = "";
   el.sort.value = "price_asc"; el.weapon.dataset.want = ""; el.weapon.value = "";
@@ -342,7 +342,24 @@ $("#share").addEventListener("click", async () => {
   }
 });
 
-function renderSources(sources) {
+function renderSources(sources, selectedProviders) {
+  const keys = sources.map(s => s.provider).join(",");
+  if (keys !== el.provider.dataset.providers) {
+    const buttons = sources.map(({provider}) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.p = provider;
+      const active = !selectedProviders.length || selectedProviders.includes(provider);
+      button.className = active ? "chip active" : "chip";
+      button.setAttribute("aria-pressed", String(active));
+      return button;
+    });
+    el.provider.replaceChildren(...buttons);
+    el.provider.dataset.providers = keys;
+    state.initialProviders = "";
+    state.query = collect().toString();
+    updateFilterCount();
+  }
   $("#sources").innerHTML = sources.map(s => {
     const status = s.status === "fresh" ? stamp(s.updated_at) :
       s.status === "stale" ? "данные устарели" : "нет данных";
@@ -501,7 +518,7 @@ el.body.addEventListener("click", e => {
     ? "Показан пример. У лота могут отличаться фаза, рисунок и износ."
     : "Фото из каталога. Рисунок и износ лота могут отличаться.";
   describeOffer();
-  $("#threshold").value = Math.max(1, +selected.price.toFixed(2));
+  $("#threshold").value = Math.min(1e7,Math.max(1, +selected.price.toFixed(2)));
   const item = selected;
   $("#saveWish").disabled = true;
   $("#saveWish").textContent = "В вишлист";
@@ -510,7 +527,7 @@ el.body.addEventListener("click", e => {
     $("#saveWish").disabled = false;
     $("#saveWish").textContent = account ? "В вишлист" : "Войти";
   });
-  $("#trackNote").textContent = "Вишлист проверяет Market.CSGO и Waxpeer без комиссии.";
+  $("#trackNote").textContent = "Вишлист сравнивает цены всех площадок радара без учёта комиссии.";
   renderQuotes();
   offer.showModal();
   offer.scrollTop = 0;
