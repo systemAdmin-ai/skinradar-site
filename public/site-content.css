@@ -1,0 +1,66 @@
+/* Изменяемые через редактор подписи могут быть длиннее исходных. */
+html[data-accent="pine"] {
+  --accent:#176647; --accent-hover:#104b36; --accent-ink:#fff;
+  --accent-soft:#e0ede2; --accent-line:#85ac95;
+}
+html[data-theme="dark"][data-accent="pine"] {
+  --accent:#91d8b7; --accent-hover:#a9e3cb; --accent-ink:#11271e;
+  --accent-soft:#203a2e; --accent-line:#547d66;
+}
+html[data-accent="ocean"] {
+  --accent:#225c88; --accent-hover:#184261; --accent-ink:#fff;
+  --accent-soft:#dfebf6; --accent-line:#95b9d1;
+}
+html[data-theme="dark"][data-accent="ocean"] {
+  --accent:#91c8ed; --accent-hover:#b9daf6; --accent-ink:#152330;
+  --accent-soft:#243744; --accent-line:#527390;
+}
+html[data-registration="closed"] :is(.mobile-signup,.top-actions a[href*="mode=signup"],#freeSignup,#modeTabs,#signupDialog[data-mode="login"] .join-signin) {display:none!important}
+.site-banner {
+  background:var(--accent-soft); color:var(--accent); text-align:center;
+  font-size:14px; font-weight:550; padding:10px var(--gutter);
+  border-bottom:1px solid var(--accent-line); overflow-wrap:anywhere; white-space:pre-line;
+}
+.site-section {
+  display:grid; grid-template-columns: minmax(0,1fr) minmax(0,1.65fr);
+  border-top:1px solid var(--line); gap:18px 22px;
+}
+.site-section p {margin:0; font-size:16px; line-height:1.65; color:var(--text-2); max-width:76ch}
+.site-section a {grid-column:2; justify-self:start; max-width:100%}
+.site-section h2,#pricing h2 {min-width:0}
+.site-section p,.hero-copy .lead,.page-head h1+p,.steps p,.faq p,#pricing p {white-space:pre-line}
+#top .block,#top #pricing,.page-head h1,.page-head p,.sidenav a,.logo span,.foot span,.hero-copy .lead {overflow-wrap:anywhere}
+#top .steps {row-gap:30px}
+#top #headline {text-wrap:wrap; overflow-wrap:anywhere}
+#top #headline.long-headline {font-size:clamp(34px,4.6vw,65px); line-height:1.1}
+#top .finder input {min-width:0}
+#top .finder button {max-width:52%; overflow-wrap:anywhere; white-space:normal; height:auto; min-height:46px}
+#top .finder button svg {flex:none}
+#top .site-section a,#pricing>a {white-space:normal; overflow-wrap:anywhere; height:auto; min-height:44px; text-align:center; padding-block:12px}
+#top #pricing>div {min-width:0}
+#top #pricing a {flex-shrink:0; max-width:40%}
+.page-head>div {min-width:0; max-width:100%}
+.page-head .site-lead {max-width:75ch; margin-bottom:6px}
+.logo {min-width:0; max-width:280px}
+.logo>svg,.sidenav a>svg {flex:none}
+.logo span {line-height:1.08}
+@media(min-width:1100px){
+  .top-inner {min-height:72px; height:auto; padding-block:8px; gap:clamp(22px,3vw,48px)}
+  .top-actions {flex:none}
+  .mainnav {height:auto; align-self:stretch; min-width:0; gap:clamp(10px,1.6vw,22px)}
+  .mainnav a {min-width:0; line-height:1.3; white-space:normal; overflow-wrap:anywhere}
+  .mainnav a::after {bottom:-9px}
+}
+@media(max-width:1099px){
+  .top-inner {height:auto; min-height:64px; padding-block:8px}
+  .top-actions {flex:none}
+  .menu-open .mainnav a {white-space:normal; overflow-wrap:anywhere}
+  .logo span {font-size:clamp(15px,3vw,21px)}
+}
+@media(max-width:760px){
+  #top #headline.long-headline {font-size:clamp(31px,9vw,54px)}
+  #top #pricing a {max-width:100%}
+  #top .finder button {min-height:40px}
+  .site-section {grid-template-columns:1fr; gap:14px}
+  .site-section a {grid-column:auto}
+}

@@ -4,7 +4,7 @@
   const badge = $("#proBadge");
   const next = $("#proNext");
 
-  let account, ready = false;
+  let account, ready = false, trialOpen = false, configured = false;
   watchAccount(me => {
     account = me;
     $("#freeSignup").hidden = Boolean(me?.user);
@@ -36,6 +36,11 @@
     if (me?.user) {
       if (me.user.pro) return active(me.user);
       if (me.user.plan_until) return expired();
+    }
+    if (!trialOpen) {
+      btn.hidden = true;
+      hint.textContent = "Подключение пробного доступа временно закрыто.";
+      return;
     }
     badge.textContent = "Пробный";
     badge.hidden = false;
@@ -75,15 +80,28 @@
     };
   }
 
-  try {
-    const config = await api("/api/health");
-    if (config.billing_mode !== "demo" || config.trial_days !== 7) {
-      throw new Error("Пробный доступ временно недоступен.");
-    }
-    $("#priceLabel").textContent = "0 ₽";
-    $("#priceTerm").textContent = "на 7 дней";
+  function configure(days, open) {
+    const unit = days === 1 || days === 21 ? "день" :
+      [2,3,4,22,23,24].includes(days) ? "дня" : "дней";
+    trialOpen = open;
+    $("#priceLabel").textContent = open ? "0 ₽" : "—";
+    $("#priceTerm").textContent = open ? "на " + days + " " + unit : "";
     ready = true;
     if (account !== undefined) renderOffer(account);
+  }
+  const site = globalThis.SkinRadarSite;
+  site?.subscribe(settings => {
+    if (site.preview || configured) configure(settings.trialDays, settings.trialOpen);
+  });
+  if (site?.preview) return;
+  try {
+    const config = await api("/api/health");
+    const days = config.trial_days;
+    if (config.billing_mode !== "demo" || !Number.isInteger(days) || days < 1 || days > 30) {
+      throw new Error("Пробный доступ временно недоступен.");
+    }
+    configured = true;
+    configure(days,config.trial_open !== false);
   } catch (ex) {
     btn.hidden = true;
     hint.textContent = ex.message;

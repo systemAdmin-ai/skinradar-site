@@ -130,6 +130,7 @@
   }
 
   function openDialog(trigger, signup, params = new URLSearchParams()) {
+    if (globalThis.SkinRadarSite?.registrationOpen === false) signup = false;
     if ($("#signupDialog")) return true;
     if (!signup && typeof setupLogin !== "function") return false;
     const modal = makeDialog(), panel = $(".join-content",modal);
@@ -161,6 +162,7 @@
     modal.addEventListener("submit",e=>{ if (closing || busy) { e.preventDefault(); e.stopPropagation(); } },true);
 
     function switchMode(registering, address = "") {
+      if (registering && globalThis.SkinRadarSite?.registrationOpen === false) registering = false;
       dispose?.();
       modal.dataset.mode = registering ? "signup" : "login";
       modal.setAttribute("aria-labelledby",registering ? "signupTitle" : "authTitle");

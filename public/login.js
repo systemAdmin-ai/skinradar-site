@@ -93,6 +93,7 @@ function setupLogin({modal, onBusy = () => {}, onComplete} = {}) {
   form.addEventListener("input", clearFeedback);
   second.addEventListener("input", clearFeedback);
   function setMode(m) {
+    if (m === "signup" && globalThis.SkinRadarSite?.registrationOpen === false) m = "login";
     if (mode !== m) form.password.value = "";
     mode = m;
     challenge = null;
@@ -187,6 +188,11 @@ function setupLogin({modal, onBusy = () => {}, onComplete} = {}) {
     form.password.focus();
   });
   setMode(mode);
+  if (!modal) globalThis.SkinRadarSite?.subscribe(settings => {
+    if (settings.registrationOpen || mode !== "signup" || form.hidden) return;
+    setMode("login");
+    note("Регистрация временно закрыта. Вход доступен для существующих аккаунтов.");
+  });
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();

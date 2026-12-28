@@ -261,7 +261,7 @@ button.menu-toggle,.mobile-signup { display:none }
 .skin-icon { display:inline-block; flex:none; width:54px; height:40px; padding:2px; vertical-align:middle; color:var(--text-2) }
 
 @media(min-width:1100px){
- .mainnav .mobile-signup,.has-sidenav .mainnav a:nth-child(n+5) { display:none }
+ .mainnav .mobile-signup,.has-sidenav .mainnav a[data-account-nav] { display:none }
 }
 @media(max-width:1230px) { .who,#logout span { display:none } }
 @media(max-width:1099px){

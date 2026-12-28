@@ -1,9 +1,12 @@
 // На GitHub Pages каталог доступен без авторизации. Ключ сессии отправляется
 // только в действующий Worker и только для операций с личным кабинетом.
 const API = "https://skinradar-api.notchdeck.workers.dev";
+// Встроенный предпросмотр не читает пользовательские сеансы и не меняет их.
+const framedSite = window.top !== window.self;
 const workerSession = (() => {
   const name = "skinradar-site.session";
   function read() {
+    if (framedSite) return "";
     try {
       const current = sessionStorage.getItem(name);
       if (current) return current;
@@ -50,6 +53,10 @@ async function api(path, { method = "GET", data, auth = true } = {}) {
   if (method === "GET" && /^\/api\/(?:deals|radar|history|providers)(?:\?|$)/.test(path)) {
     return marketApi(path);
   }
+  if (framedSite) {
+    if (method === "GET" && path === "/api/me") return null;
+    throw new Error("Управление аккаунтом недоступно в предпросмотре.");
+  }
   if (path === "/api/logout" && method === "POST") {
     workerSession.clear();
     return {ok:true};
@@ -59,6 +66,8 @@ async function api(path, { method = "GET", data, auth = true } = {}) {
   const recovery = ["/api/password/forgot", "/api/password/reset"];
   const login = method === "POST" && signIn.includes(path);
   const registering = method === "POST" && path === "/api/register";
+  if (registering && globalThis.SkinRadarSite?.registrationOpen === false)
+    throw new Error("Регистрация временно закрыта. Попробуйте позже.");
   if (registering && !workerSession.canStore()) {
     throw new Error("Чтобы создать аккаунт, разрешите браузеру хранить данные сайта и попробуйте снова.");
   }
@@ -307,7 +316,8 @@ document.addEventListener("error", photoState, true);
 
 function navItem([href,label,icon], active, side=false) {
   const selected = href===active;
-  return `<a href="${href}" class="${selected?'active':''}"${selected?' aria-current="page"':''}>${side ? uiGlyph(icon,18) : ""}${label}</a>`;
+  const privateLink = NAV.slice(4).some(([url]) => url === href);
+  return `<a href="${href}"${privateLink ? " data-account-nav" : ""} class="${selected?'active':''}"${selected?' aria-current="page"':''}>${side ? uiGlyph(icon,18) : ""}${label}</a>`;
 }
 let menuListeners;
 function renderTop(active = "", me = null) {
@@ -371,6 +381,7 @@ function renderTop(active = "", me = null) {
   $("#logout")?.addEventListener("click", logout);
   const who = $("#whoami");
   if (who) who.textContent = me?.user?.email || "";
+  globalThis.SkinRadarSite?.navigation();
 }
 
 async function logout() {
