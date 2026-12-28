@@ -84,7 +84,7 @@
         : 'Нет аккаунта? <a href="'+route+'?mode=signup">Создать аккаунт</a>'}</p>`;
   }
 
-  function bindRegistration(modal, form, block, params) {
+  function bindRegistration(modal, form, block, params, switchMode) {
     const {email,password} = form.elements;
     const status = $("#signupNote",modal), submit = $(".join-submit",modal);
     function invalid(field,message) {
@@ -106,7 +106,7 @@
       if (submit.disabled) return;
       clear();
       const address = email.value.trim();
-      if (!validEmail(address)) return invalid(email,"Проверьте адрес электронной почты.");
+      if (!validSignupEmail(address)) return invalid(email,"Проверьте адрес электронной почты.");
       if (!validPassword(password.value)) return invalid(password,"Используйте от 15 до 128 символов.");
       block(true);
       try {
@@ -116,6 +116,13 @@
         location.replace(signupDestination(result,params));
       } catch (error) {
         block(false);
+        if (error.accountCreated) {
+          switchMode(false,address);
+          const message = $("#authNote",modal);
+          message.classList.add("err");
+          message.textContent = error.message;
+          return;
+        }
         if (error.status === 409) invalid(email,"Этот адрес уже зарегистрирован. Войдите в аккаунт.");
         else { status.textContent = error.message; submit.focus(); }
       }
@@ -182,7 +189,8 @@
       reveal.addEventListener("click",()=>showPassword(password.type === "password"));
       function update() {
         const complete = registering ? validPassword(password.value) : !!password.value;
-        modal.dataset.steps = String(Number(validEmail(email.value.trim())) + Number(complete));
+        const checkEmail = registering ? validSignupEmail : validEmail;
+        modal.dataset.steps = String(Number(checkEmail(email.value.trim())) + Number(complete));
         if (!registering) return;
         $("#signupHint",panel).classList.toggle("met", complete);
         $("#signupHint span",panel).textContent = Array.from(password.value.normalize()).length > 128
@@ -200,7 +208,7 @@
         if (!value) update();
       }
       if (registering) {
-        bindRegistration(modal,form,block,params);
+        bindRegistration(modal,form,block,params,switchMode);
         dispose = () => form.reset();
       } else {
         dispose = setupLogin({modal, onBusy:block, onComplete:()=>{ busy=false; dismiss(); }});

@@ -194,7 +194,8 @@ function setupLogin({modal, onBusy = () => {}, onComplete} = {}) {
     const email = form.email.value.trim();
     const password = form.password.value;
     clearFeedback();
-    if (!validEmail(email)) return invalid(form.email, "Проверьте адрес электронной почты.");
+    const checkEmail = mode === "signup" ? validSignupEmail : validEmail;
+    if (!checkEmail(email)) return invalid(form.email, "Проверьте адрес электронной почты.");
     if (!password) return invalid(form.password, "Введите пароль.");
     if (mode === "signup" && !validPassword(password)) {
       return invalid(form.password, "Используйте от 15 до 128 символов.");
@@ -215,6 +216,7 @@ function setupLogin({modal, onBusy = () => {}, onComplete} = {}) {
       }
       finishLogin(result);
     } catch (ex) {
+      if (ex.accountCreated) setMode("login");
       note(ex.message);
     } finally {
       loginButtons.forEach(b => b.disabled = false);

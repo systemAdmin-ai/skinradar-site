@@ -16,17 +16,34 @@ const workerSession = (() => {
       return prev || "";
     } catch { return ""; }
   }
-  function save(value) {
+  function canStore() {
+    // Проверяем запись до создания аккаунта, не меняя существующий сеанс.
+    const probe = name + ".check";
+    try {
+      sessionStorage.setItem(probe, "1");
+      try { return sessionStorage.getItem(probe) === "1"; }
+      finally { sessionStorage.removeItem(probe); }
+    } catch { return false; }
+  }
+  function save(value, registered = false) {
     if (!value || typeof value !== "string") throw new Error("Сервис не подтвердил вход.");
-    try { sessionStorage.setItem(name, value); }
-    catch { throw new Error("Разрешите хранение данных сайта для входа."); }
+    try {
+      sessionStorage.setItem(name, value);
+      if (sessionStorage.getItem(name) !== value) throw new Error();
+    } catch {
+      if (registered) throw Object.assign(
+        new Error("Аккаунт создан. Разрешите браузеру хранить данные сайта и войдите с указанным паролем."),
+        {accountCreated:true}
+      );
+      throw new Error("Разрешите хранение данных сайта для входа.");
+    }
     try { localStorage.removeItem("sr_token"); } catch {}
   }
   function clear() {
     try { sessionStorage.removeItem(name); } catch {}
     try { localStorage.removeItem("sr_token"); } catch {}
   }
-  return {read,save,clear};
+  return {read,save,clear,canStore};
 })();
 
 async function api(path, { method = "GET", data, auth = true } = {}) {
@@ -41,6 +58,10 @@ async function api(path, { method = "GET", data, auth = true } = {}) {
   const rotate = ["/api/email/verify", "/api/mfa/confirm", "/api/mfa/disable"];
   const recovery = ["/api/password/forgot", "/api/password/reset"];
   const login = method === "POST" && signIn.includes(path);
+  const registering = method === "POST" && path === "/api/register";
+  if (registering && !workerSession.canStore()) {
+    throw new Error("Чтобы создать аккаунт, разрешите браузеру хранить данные сайта и попробуйте снова.");
+  }
   const recover = method === "POST" && recovery.includes(path);
   const routes = {
     GET: ["/api/health","/api/me","/api/wishlist","/api/alerts"],
@@ -90,14 +111,14 @@ async function api(path, { method = "GET", data, auth = true } = {}) {
     }
     return result;
   }
-  if (login) workerSession.save(result.token);
+  if (login) workerSession.save(result.token, registering && res.status === 201);
   if (method === "POST" && rotate.includes(path)) {
     // Поздний ответ после выхода не должен открывать старый аккаунт заново.
     if (workerSession.read() !== token) throw new Error("Сеанс изменился. Обновите страницу.");
     workerSession.save(result.token);
   }
   if (path === "/api/health" && result.ok) {
-    return {...result, billing_mode:"demo", trial_days:7, telegram_enabled:false};
+    return {billing_mode:"demo", trial_days:7, telegram_enabled:false, ...result};
   }
   return result;
 }
@@ -418,12 +439,22 @@ window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); }
 renderSidenav(document.body.dataset.page || "");
 
 const validEmail = email => email.length <= 254 && /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(email);
+// Почтовый контракт Worker (src/mail.mjs). Не ограничиваем вход в старые аккаунты.
+function validSignupEmail(address) {
+  if (typeof address !== "string" || address.length > 254 || /[^\x21-\x7e]/.test(address)) return false;
+  const [local, domain, extra] = address.split("@");
+  if (extra !== undefined || !domain || !local || local.length > 64 ||
+      !/^[a-z0-9_+.%'-]+$/i.test(local) || /(^\.|\.\.|\.$)/.test(local)) return false;
+  return /\.[a-z]{2,63}$/i.test(domain) &&
+    domain.split(".").every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label));
+}
 const validPassword = password => {
   const length = Array.from(password.normalize()).length;
   return length >= 15 && length <= 128;
 };
 
-function registerAccount(email, password) {
+async function registerAccount(email, password) {
+  if (!validSignupEmail(email)) throw new Error("Проверьте адрес электронной почты.");
   return api("/api/register", {method:"POST", data:{email, password}, auth:false});
 }
 

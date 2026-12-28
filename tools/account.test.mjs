@@ -27,21 +27,71 @@ function account() {
     }
   };
   const shell = runInNewContext(read("shell.js") +
-    "\n({api,session:workerSession,accountDestination,validEmail,validPassword,registerAccount,signupDestination})", ctx);
+    "\n({api,session:workerSession,accountDestination,validEmail,validSignupEmail,validPassword,registerAccount,signupDestination})", ctx);
   const post = (path, data={}) => shell.api("/api/" + path, {method:"POST", data});
-  return {...shell, post, calls, queue, values, location:ctx.location};
+  return {...shell, post, calls, queue, values, sessionStorage, location:ctx.location};
 }
 
-test("Обе формы регистрации проверяют адрес и длину пароля после нормализации Unicode", () => {
-  const {validEmail, validPassword} = account();
-  assert(validEmail("mail+test@example.test"));
-  for (const address of ["", "mail@@example.test", "mail @example.test", "a".repeat(250)+"@foo.com"])
-    assert(!validEmail(address));
+test("Регистрация проверяет адрес по правилам почтового сервиса, вход сохраняет совместимость", async () => {
+  const {validEmail, validSignupEmail, registerAccount, calls} = account();
+  for (const address of ["mail+test@example.test", "O'Neil@a-b.example", "a".repeat(64)+"@example.test"])
+    assert(validSignupEmail(address));
+  for (const address of ["", "mail@@example.test", "mail @example.test", "a".repeat(250)+"@foo.com",
+    "a".repeat(65)+"@foo.com", "a@"+"b".repeat(64)+".test", "a..b@example.test", ".a@example.test",
+    "a.@example.test", "a@-example.test", "a@example-.test", "почта@example.test", "a@foo.c"]) {
+    assert(!validSignupEmail(address));
+    await assert.rejects(registerAccount(address, "local synthetic password"), /адрес/);
+  }
+  assert.equal(calls.length, 0);
+  assert(validEmail("a..b@example.test"));
+});
+
+test("Обе формы регистрации проверяют длину пароля после нормализации Unicode", () => {
+  const {validPassword} = account();
   assert(!validPassword("😀".repeat(14)));
   assert(validPassword("😀".repeat(15)));
   assert(!validPassword("e\u0301".repeat(14)));
   assert(validPassword("e\u0301".repeat(128)));
   assert(!validPassword("x".repeat(129)));
+});
+
+test("При недоступном хранилище регистрация не уходит на сервер и не меняет прежний сеанс", async () => {
+  for (const failure of ["blocked", "ignored", "unreadable"]) {
+    const {registerAccount, sessionStorage, session, calls, values} = account();
+    session.save("previous");
+    const blocked = () => { throw new Error("blocked"); };
+    if (failure === "unreadable") sessionStorage.getItem = blocked;
+    else sessionStorage.setItem = failure === "blocked" ? blocked : () => {};
+    await assert.rejects(registerAccount("test@example.test", "local synthetic password"), /Чтобы создать аккаунт/);
+    assert.equal(calls.length, 0);
+    assert.deepEqual([...values], [["skinradar-site.session", "previous"]]);
+  }
+});
+
+test("Если браузер не сохранил сеанс после 201, пользователь узнаёт о создании аккаунта", async () => {
+  for (const failure of ["blocked", "ignored"]) {
+    const {registerAccount, sessionStorage, calls, values, queue} = account();
+    const set = sessionStorage.setItem;
+    sessionStorage.setItem = (key, value) => {
+      if (key !== "skinradar-site.session") return set(key, value);
+      if (failure === "blocked") throw new Error("blocked");
+    };
+    queue.push({status:201, json:{token:"fixture", user:{email_verified:false}}});
+    const request = registerAccount("test@example.test", "local synthetic password");
+    assert.equal(calls.length, 1);
+    assert.equal(values.size, 0);
+    await assert.rejects(request, {accountCreated:true, message:/Аккаунт создан.*войдите/});
+    assert.equal(calls.length, 1);
+    assert.equal(values.size, 0);
+  }
+});
+
+test("Настройки сервера имеют приоритет над совместимыми значениями для прежнего API", async () => {
+  const {api, queue} = account();
+  const settings = {ok:true, billing_mode:"off", trial_days:0, telegram_enabled:true};
+  queue.push({json:settings}, {json:{ok:true}});
+  assert.deepEqual({...await api("/api/health")}, settings);
+  assert.deepEqual({...await api("/api/health")}, {ok:true, billing_mode:"demo", trial_days:7, telegram_enabled:false});
 });
 
 test("Регистрация отправляет данные в Worker без прежней сессии и принимает только успешный вход", async () => {
@@ -51,7 +101,7 @@ test("Регистрация отправляет данные в Worker без 
   queue.push({json:{mfa_required:true, token:"bad", challenge:"unexpected"}});
   await assert.rejects(registerAccount(email, password));
   assert.equal(session.read(), "old");
-  queue.push({json:{token:"new", user:{email_verified:false}}});
+  queue.push({status:201, json:{token:"new", user:{email_verified:false}}});
   const result = await registerAccount(email, password);
   assert.equal(result.user.email_verified, false);
   assert.equal(session.read(), "new");
